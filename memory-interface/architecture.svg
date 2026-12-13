@@ -1,0 +1,300 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1064" viewBox="0 0 1600 1064" font-family="PingFang SC, Hiragino Sans GB, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>Hummingbird 热插拔记忆 · 架构 v0.9</title>
+  <defs>
+    <marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563EB"/></marker>
+    <marker id="a-cyan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0891B2"/></marker>
+    <marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#059669"/></marker>
+    <marker id="a-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D97706"/></marker>
+    <marker id="a-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7C3AED"/></marker>
+    <marker id="a-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#EA580C"/></marker>
+    <marker id="a-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9CA3AF"/></marker>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.06"/></filter>
+  </defs>
+
+  <!-- 背景与标题 -->
+  <rect width="1600" height="1064" fill="#FBFAF7"/>
+  <text x="48" y="62" font-size="30" font-weight="700" fill="#111827">Hummingbird 热插拔记忆 · 架构 v0.9</text>
+  <text x="48" y="94" font-size="16" fill="#6B7280">App 不接模型：接入的 Agent 负责理解，App 负责把关。时间线 → 画像 → 心智模型；Agent 平时只读心智模型。</text>
+
+  <!-- 你 → 门卫：批准接入 -->
+  <path d="M1474,160 V132 H766 V160" fill="none" stroke="#EA580C" stroke-width="2" marker-end="url(#a-orange)"/>
+  <rect x="1050" y="119" width="226" height="26" rx="13" fill="#FBFAF7"/>
+  <text x="1163" y="137" font-size="13.5" fill="#C2410C" text-anchor="middle">⑥ 你批准接入，App 发令牌</text>
+
+  <!-- 列 1：接入的 Agent -->
+  <rect x="48" y="160" width="230" height="600" rx="16" fill="#FFFFFF" stroke="#E5E7EB" filter="url(#shadow)"/>
+  <text x="68" y="196" font-size="18" font-weight="700" fill="#111827">接入的 Agent</text>
+  <text x="68" y="218" font-size="12.5" fill="#6B7280">都走同一套公开接口</text>
+  <g font-size="12.5" fill="#6B7280">
+    <rect x="68" y="236" width="190" height="58" rx="10" fill="#F9FAFB" stroke="#E5E7EB"/>
+    <text x="84" y="261" font-size="16" font-weight="600" fill="#111827">Codex</text>
+    <text x="84" y="282">命令行 0.163.0</text>
+    <rect x="68" y="304" width="190" height="58" rx="10" fill="#F9FAFB" stroke="#E5E7EB"/>
+    <text x="84" y="329" font-size="16" font-weight="600" fill="#111827">DeepSeek Harness</text>
+    <text x="84" y="350">预览版 0.2.2</text>
+    <rect x="68" y="372" width="190" height="58" rx="10" fill="#F9FAFB" stroke="#E5E7EB"/>
+    <text x="84" y="397" font-size="16" font-weight="600" fill="#111827">配套个人 Agent</text>
+    <text x="84" y="418">以后做，不开后门</text>
+    <rect x="68" y="440" width="190" height="58" rx="10" fill="#F9FAFB" stroke="#E5E7EB"/>
+    <text x="84" y="465" font-size="16" font-weight="600" fill="#111827">其他本机 Agent</text>
+    <text x="84" y="486">支持 MCP 就能接</text>
+  </g>
+  <rect x="68" y="514" width="190" height="226" rx="10" fill="#EEF2FF"/>
+  <text x="84" y="542" font-size="15" font-weight="700" fill="#3730A3">Agent 做语言判断</text>
+  <g font-size="13.5" fill="#312E81">
+    <text x="84" y="570">· 写哪类，这一次还是一贯</text>
+    <text x="84" y="595">· 和旧条目是什么关系</text>
+    <text x="84" y="620">· 明说还是推断、谁定的</text>
+    <text x="84" y="645">· 有没有新的人生阶段</text>
+    <text x="84" y="670">· 你是什么样的人</text>
+    <text x="84" y="695">· 改心智模型的哪一段</text>
+  </g>
+
+  <!-- 列 2：接口程序 -->
+  <rect x="332" y="160" width="180" height="600" rx="16" fill="#FFFFFF" stroke="#E5E7EB" filter="url(#shadow)"/>
+  <text x="350" y="196" font-size="18" font-weight="700" fill="#111827">接口程序</text>
+  <text x="350" y="218" font-size="12.5" fill="#6B7280">MCP，只转发，不碰数据库</text>
+  <g font-family="SF Mono, Menlo, Consolas, monospace" font-size="13.5" fill="#1F2937">
+    <rect x="350" y="236" width="144" height="30" rx="8" fill="#DBEAFE"/><text x="364" y="256">record_scene</text>
+    <rect x="350" y="272" width="144" height="30" rx="8" fill="#CFFAFE"/><text x="364" y="292">remember</text>
+    <rect x="350" y="308" width="144" height="30" rx="8" fill="#CFFAFE"/><text x="364" y="328">update_model</text>
+    <rect x="350" y="344" width="144" height="30" rx="8" fill="#CFFAFE"/><text x="364" y="364">manage_stage</text>
+    <rect x="350" y="380" width="144" height="30" rx="8" fill="#D1FAE5"/><text x="364" y="400">recall</text>
+    <rect x="350" y="416" width="144" height="30" rx="8" fill="#FEF3C7"/><text x="364" y="436">search_timeline</text>
+    <rect x="350" y="452" width="144" height="30" rx="8" fill="#EDE9FE"/><text x="364" y="472">tidy</text>
+    <rect x="350" y="488" width="144" height="30" rx="8" fill="#F3F4F6"/><text x="364" y="508">forget</text>
+    <rect x="350" y="524" width="144" height="30" rx="8" fill="#F3F4F6"/><text x="364" y="544">import</text>
+    <rect x="350" y="560" width="144" height="30" rx="8" fill="#F3F4F6"/><text x="364" y="580">read_rules</text>
+  </g>
+  <g font-size="12" fill="#4B5563">
+    <text x="350" y="622">身份：App 发的令牌</text>
+    <text x="350" y="642">＋ 核对发起连接的程序</text>
+    <text x="350" y="670">授权只分读、写</text>
+    <text x="350" y="690">服务说明 776 字符</text>
+    <text x="350" y="710">规范全文 v3.0</text>
+    <text x="350" y="738" fill="#9CA3AF">第一版不做钩子</text>
+  </g>
+
+  <!-- 列 3：Hummingbird App -->
+  <rect x="566" y="160" width="400" height="600" rx="18" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="588" y="198" font-size="19" font-weight="700" fill="#111827">Hummingbird App</text>
+  <rect x="852" y="178" width="94" height="28" rx="14" fill="#111827"/>
+  <text x="899" y="197" font-size="13" fill="#FFFFFF" text-anchor="middle">不接模型</text>
+
+  <rect x="586" y="222" width="360" height="146" rx="12" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <rect x="586" y="222" width="5" height="146" rx="2" fill="#334155"/>
+  <text x="606" y="250" font-size="16" font-weight="700" fill="#0F172A">门卫<tspan font-size="13" font-weight="400" fill="#64748B">　管能不能进</tspan></text>
+  <g font-size="13.5" fill="#334155">
+    <text x="606" y="277">· 令牌对得上、有读写权限，否则拒绝</text>
+    <text x="606" y="301">· 拦密钥、证件号、卡号；联系人页拦电话邮箱</text>
+    <text x="606" y="325">· 暂停记录、不要记的主题、注入特征</text>
+    <text x="606" y="349">· 放宽 Agent 权限的要求 → 拒收</text>
+  </g>
+
+  <rect x="586" y="380" width="360" height="178" rx="12" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <rect x="586" y="380" width="5" height="178" rx="2" fill="#334155"/>
+  <text x="606" y="408" font-size="16" font-weight="700" fill="#0F172A">裁判<tspan font-size="13" font-weight="400" fill="#64748B">　管怎么存</tspan></text>
+  <g font-size="13.5" fill="#334155">
+    <text x="606" y="435">· 推断要 3 个不同日子；一贯一次就够</text>
+    <text x="606" y="459">· 新句包含旧句 → 自动取代，其余列候选</text>
+    <text x="606" y="483">· 谁新谁旧看表态时间；你改过的以你为准</text>
+    <text x="606" y="507">· 心智模型：依据、数字、篇幅、相对时间</text>
+    <text x="606" y="531">· 一批最多新建 5 条；到期自动隐掉</text>
+  </g>
+
+  <rect x="586" y="570" width="360" height="170" rx="12" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <rect x="586" y="570" width="5" height="170" rx="2" fill="#334155"/>
+  <text x="606" y="598" font-size="16" font-weight="700" fill="#0F172A">教练<tspan font-size="13" font-weight="400" fill="#64748B">　管怎么改进</tspan></text>
+  <g font-size="13.5" fill="#334155">
+    <text x="606" y="625">· 回执：相关条目＋类似的过去场景</text>
+    <text x="606" y="649">· 提醒下一步：提取 → 更新心智模型</text>
+    <text x="606" y="673">· 标出心智模型里未整合的新内容</text>
+    <text x="606" y="697">· 每次写入走到哪一步、被纠正次数</text>
+  </g>
+
+  <!-- 列 4：记忆库 -->
+  <rect x="1020" y="160" width="330" height="600" rx="18" fill="#FFFFFF" stroke="#E5E7EB" filter="url(#shadow)"/>
+  <text x="1040" y="196" font-size="18" font-weight="700" fill="#111827">记忆库</text>
+  <text x="1040" y="218" font-size="12.5" fill="#6B7280">一个 SQLite 文件，只有 App 能打开</text>
+
+  <!-- 记录 -->
+  <rect x="1036" y="230" width="298" height="214" rx="14" fill="#F8FAFC" stroke="#94A3B8" stroke-dasharray="6 4"/>
+  <text x="1050" y="253" font-size="15" font-weight="700" fill="#1F2937">记录<tspan font-size="12.5" font-weight="400" fill="#475569">　Agent 往里写</tspan></text>
+  <text x="1322" y="253" font-size="12" fill="#B45309" text-anchor="end">你明说时才查</text>
+
+  <rect x="1048" y="262" width="274" height="62" rx="10" fill="#EFF6FF" stroke="#BFDBFE"/>
+  <text x="1062" y="284" font-size="15" font-weight="700" fill="#1E3A8A">时间线<tspan font-size="12.5" font-weight="400" fill="#1D4ED8">　Agent 写的日记</tspan></text>
+  <text x="1062" y="309" font-size="13" fill="#1E40AF">日记句＋判断；这一次 / 一贯</text>
+
+  <rect x="1048" y="330" width="274" height="50" rx="10" fill="#ECFEFF" stroke="#A5F3FC"/>
+  <text x="1062" y="352" font-size="15" font-weight="700" fill="#155E75">人生阶段</text>
+  <text x="1062" y="372" font-size="12.5" fill="#0E7490">Agent 直接建、直接结束</text>
+
+  <rect x="1048" y="386" width="274" height="50" rx="10" fill="#FDF2F8" stroke="#FBCFE8"/>
+  <text x="1062" y="408" font-size="15" font-weight="700" fill="#9D174D">身边的人</text>
+  <text x="1062" y="428" font-size="12.5" fill="#BE185D">只由你建，Agent 只往已有的人写</text>
+
+  <!-- 记录 → 画像 -->
+  <path d="M1185,446 V466" stroke="#9CA3AF" stroke-width="1.5" marker-end="url(#a-gray)"/>
+  <text x="1193" y="461" font-size="12" fill="#6B7280">Agent 提取</text>
+
+  <!-- 画像 -->
+  <rect x="1036" y="470" width="298" height="96" rx="14" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1.2"/>
+  <text x="1052" y="494" font-size="15" font-weight="700" fill="#4C1D95">画像<tspan font-size="12.5" font-weight="400" fill="#6D28D9">　你在这里改</tspan></text>
+  <g font-size="12.5" fill="#5B21B6">
+    <text x="1052" y="517">13 个部分，一条一句，挂来源场景</text>
+    <text x="1052" y="538">推断要 3 个不同日子；强度由程序算</text>
+    <text x="1052" y="557">心智模型不够时，Agent 带查询来查</text>
+  </g>
+
+  <!-- 画像 → 心智模型 -->
+  <path d="M1185,568 V588" stroke="#9CA3AF" stroke-width="1.5" marker-end="url(#a-gray)"/>
+  <text x="1193" y="583" font-size="12" fill="#6B7280">Agent 整理 · App 搬运</text>
+
+  <!-- 心智模型 -->
+  <rect x="1036" y="592" width="298" height="126" rx="14" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.8"/>
+  <text x="1052" y="617" font-size="16" font-weight="700" fill="#065F46">心智模型<tspan font-size="12.5" font-weight="400" fill="#047857">　Agent 平时只读这一层</tspan></text>
+  <g font-size="12.5" fill="#065F46">
+    <text x="1052" y="640">要求 · 到期 · 你的情况 · 身边的人（搬运）</text>
+    <text x="1052" y="661">总览 · 喜好 · 什么样的人 · 协作（Agent 写）</text>
+    <text x="1052" y="682">固定篇幅；每段挂依据；留历史版本</text>
+    <text x="1052" y="703" font-size="12" fill="#047857">你删改了依据，那段先隐掉再重写</text>
+  </g>
+
+  <g font-size="12.5" fill="#374151" text-anchor="middle">
+    <rect x="1036" y="726" width="92" height="26" rx="8" fill="#F3F4F6"/><text x="1082" y="744">改动记录</text>
+    <rect x="1139" y="726" width="92" height="26" rx="8" fill="#F3F4F6"/><text x="1185" y="744">读取日志</text>
+    <rect x="1242" y="726" width="92" height="26" rx="8" fill="#F3F4F6"/><text x="1288" y="744">导入批次</text>
+  </g>
+
+  <!-- 列 5：你 -->
+  <rect x="1394" y="160" width="160" height="600" rx="18" fill="#FFF7ED" stroke="#FED7AA" filter="url(#shadow)"/>
+  <text x="1414" y="200" font-size="24" font-weight="700" fill="#9A3412">你</text>
+  <text x="1414" y="224" font-size="12.5" fill="#C2410C">记忆归你所有</text>
+  <g font-size="14" fill="#7C2D12">
+    <text x="1414" y="258">时间线（日记）</text>
+    <text x="1414" y="285">人生阶段</text>
+    <text x="1414" y="312">身边的人</text>
+    <text x="1414" y="339">建联系人</text>
+    <text x="1414" y="366">关于你（画像）</text>
+    <text x="1414" y="393">心智模型（只看）</text>
+    <text x="1414" y="420">改动记录 · 撤销</text>
+    <text x="1414" y="447">被谁读过</text>
+    <text x="1414" y="474">接入批准</text>
+  </g>
+  <rect x="1408" y="492" width="132" height="84" rx="10" fill="#FFEDD5"/>
+  <g font-size="13" fill="#9A3412">
+    <text x="1418" y="517">修改 · 删除</text>
+    <text x="1418" y="540">认同 · 不认同</text>
+    <text x="1418" y="563">撤销任意一次改动</text>
+  </g>
+  <rect x="1408" y="596" width="132" height="146" rx="10" fill="#FFEDD5"/>
+  <g font-size="13" fill="#9A3412">
+    <text x="1418" y="621">你开口才会：</text>
+    <text x="1418" y="646">说"整理一下"</text>
+    <text x="1418" y="669">→ 整理、时间复核</text>
+    <text x="1418" y="694">说"帮我查一下…"</text>
+    <text x="1418" y="717">→ 查时间线</text>
+  </g>
+
+  <!-- ① 写场景（蓝）-->
+  <g stroke="#2563EB" stroke-width="2.2" fill="none">
+    <path d="M282,270 H328" marker-end="url(#a-blue)"/>
+    <path d="M516,270 H562" marker-end="url(#a-blue)"/>
+    <path d="M970,284 H1044" marker-end="url(#a-blue)"/>
+  </g>
+  <g stroke="#2563EB" stroke-width="1.8" fill="none" stroke-dasharray="5 4">
+    <path d="M562,294 H516" marker-end="url(#a-blue)"/>
+    <path d="M328,294 H282" marker-end="url(#a-blue)"/>
+  </g>
+  <!-- ② 提取、更新心智模型（青）-->
+  <g stroke="#0891B2" stroke-width="2.2" fill="none">
+    <path d="M282,346 H328" marker-end="url(#a-cyan)"/>
+    <path d="M516,346 H562" marker-end="url(#a-cyan)"/>
+    <path d="M970,355 H1044" marker-end="url(#a-cyan)"/>
+    <path d="M970,512 H1032" marker-end="url(#a-cyan)"/>
+    <path d="M970,628 H1032" marker-end="url(#a-cyan)"/>
+  </g>
+  <!-- ③ 读心智模型（绿）-->
+  <g stroke="#059669" stroke-width="2.2" fill="none">
+    <path d="M1032,660 H970" marker-end="url(#a-green)"/>
+    <path d="M562,420 H516" marker-end="url(#a-green)"/>
+    <path d="M328,420 H282" marker-end="url(#a-green)"/>
+  </g>
+  <!-- ④ 查时间线（琥珀，虚线：你明说时）-->
+  <g stroke="#D97706" stroke-width="2" fill="none" stroke-dasharray="6 4">
+    <path d="M1044,310 H970" marker-end="url(#a-amber)"/>
+    <path d="M562,484 H516" marker-end="url(#a-amber)"/>
+    <path d="M328,484 H282" marker-end="url(#a-amber)"/>
+  </g>
+  <!-- ⑤ 整理（紫）-->
+  <g stroke="#7C3AED" stroke-width="2.2" fill="none">
+    <path d="M282,566 H328" marker-end="url(#a-violet)"/>
+    <path d="M516,566 H562" marker-end="url(#a-violet)"/>
+    <path d="M970,540 H1032" marker-end="url(#a-violet)"/>
+    <path d="M970,694 H1032" marker-end="url(#a-violet)"/>
+  </g>
+  <g stroke="#7C3AED" stroke-width="1.8" fill="none" stroke-dasharray="5 4">
+    <path d="M562,590 H516" marker-end="url(#a-violet)"/>
+    <path d="M328,590 H282" marker-end="url(#a-violet)"/>
+  </g>
+  <!-- ⑥ 你来管（橙）-->
+  <g stroke="#EA580C" stroke-width="2.2" fill="none">
+    <path d="M1356,293 H1390" marker-start="url(#a-orange)" marker-end="url(#a-orange)"/>
+    <path d="M1356,355 H1390" marker-start="url(#a-orange)" marker-end="url(#a-orange)"/>
+    <path d="M1356,411 H1390" marker-start="url(#a-orange)" marker-end="url(#a-orange)"/>
+    <path d="M1356,518 H1390" marker-start="url(#a-orange)" marker-end="url(#a-orange)"/>
+    <path d="M1356,655 H1390" marker-end="url(#a-orange)"/>
+  </g>
+
+  <!-- 编号 -->
+  <g font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">
+    <circle cx="305" cy="270" r="11" fill="#2563EB"/><text x="305" y="275">1</text>
+    <circle cx="305" cy="346" r="11" fill="#0891B2"/><text x="305" y="351">2</text>
+    <circle cx="305" cy="420" r="11" fill="#059669"/><text x="305" y="425">3</text>
+    <circle cx="305" cy="484" r="11" fill="#D97706"/><text x="305" y="489">4</text>
+    <circle cx="305" cy="578" r="11" fill="#7C3AED"/><text x="305" y="583">5</text>
+    <circle cx="1373" cy="465" r="11" fill="#EA580C"/><text x="1373" y="470">6</text>
+  </g>
+
+  <!-- 图例 -->
+  <rect x="48" y="786" width="1504" height="206" rx="16" fill="#FFFFFF" stroke="#E5E7EB"/>
+  <g font-size="14.5" fill="#1F2937">
+    <circle cx="80" cy="822" r="11" fill="#2563EB"/><text x="80" y="827" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+    <text x="102" y="827"><tspan font-weight="700">写场景</tspan>　你讲的事、决定、偏好、反馈 → <tspan font-family="SF Mono, Menlo, monospace" font-size="13.5">record_scene</tspan> 写进时间线（日记）</text>
+    <text x="102" y="849" font-size="13" fill="#6B7280">虚线：回执，给出相关画像条目和类似的过去场景（只用来比较），提醒接着提取</text>
+
+    <circle cx="80" cy="886" r="11" fill="#0891B2"/><text x="80" y="891" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+    <text x="102" y="891"><tspan font-weight="700">提取并更新</tspan>　<tspan font-family="SF Mono, Menlo, monospace" font-size="13.5">remember</tspan> 写进画像 → <tspan font-family="SF Mono, Menlo, monospace" font-size="13.5">update_model</tspan> 只改受影响的段</text>
+    <text x="102" y="913" font-size="13" fill="#6B7280">"这一次"要 3 个不同日子才进画像；阶段用 manage_stage；要求、阶段、身边的人由 App 原样搬运</text>
+
+    <circle cx="80" cy="950" r="11" fill="#059669"/><text x="80" y="955" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+    <text x="102" y="955"><tspan font-weight="700">读心智模型</tspan>　会话开头 <tspan font-family="SF Mono, Menlo, monospace" font-size="13.5">recall</tspan> → 心智模型（写满约 2200 字，不随画像增长）</text>
+    <text x="102" y="977" font-size="13" fill="#6B7280">不够细时才带查询查画像条目；每次读取都记日志</text>
+
+    <circle cx="830" cy="822" r="11" fill="#D97706"/><text x="830" y="827" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">4</text>
+    <text x="852" y="827"><tspan font-weight="700">查时间线</tspan>　只在你明说"帮我查一下……"时，用 <tspan font-family="SF Mono, Menlo, monospace" font-size="13.5">search_timeline</tspan></text>
+    <text x="852" y="849" font-size="13" fill="#6B7280">一次最多 10 个场景、3000 字；菜单栏有提示，读取日志有记录</text>
+
+    <circle cx="830" cy="886" r="11" fill="#7C3AED"/><text x="830" y="891" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">5</text>
+    <text x="852" y="891"><tspan font-weight="700">整理</tspan>　你说"整理一下"后：合并、补写、时间复核，最后从头重写心智模型</text>
+    <text x="852" y="913" font-size="13" fill="#6B7280">虚线：工作单。App 校验后执行，每条都能撤销</text>
+
+    <circle cx="830" cy="950" r="11" fill="#EA580C"/><text x="830" y="955" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">6</text>
+    <text x="852" y="955"><tspan font-weight="700">你来管</tspan>　批准接入；建联系人；看、改、删画像和记录；看心智模型和它的历史</text>
+    <text x="852" y="977" font-size="13" fill="#6B7280">不设待你处理；放宽 Agent 权限只认你亲手写的</text>
+  </g>
+
+  <!-- 原则 -->
+  <g font-size="13.5" fill="#374151" text-anchor="middle">
+    <rect x="132" y="1012" width="132" height="32" rx="16" fill="#F3F4F6"/><text x="198" y="1033">不内置模型</text>
+    <rect x="276" y="1012" width="108" height="32" rx="16" fill="#F3F4F6"/><text x="330" y="1033">不联网</text>
+    <rect x="396" y="1012" width="120" height="32" rx="16" fill="#F3F4F6"/><text x="456" y="1033">只接本机</text>
+    <rect x="528" y="1012" width="120" height="32" rx="16" fill="#F3F4F6"/><text x="588" y="1033">不存原话</text>
+    <rect x="660" y="1012" width="184" height="32" rx="16" fill="#F3F4F6"/><text x="752" y="1033">平时只读心智模型</text>
+    <rect x="856" y="1012" width="144" height="32" rx="16" fill="#F3F4F6"/><text x="928" y="1033">不设待你处理</text>
+    <rect x="1012" y="1012" width="160" height="32" rx="16" fill="#F3F4F6"/><text x="1092" y="1033">每一步都能撤销</text>
+    <rect x="1184" y="1012" width="132" height="32" rx="16" fill="#F3F4F6"/><text x="1250" y="1033">出错一律拒绝</text>
+    <rect x="1328" y="1012" width="140" height="32" rx="16" fill="#F3F4F6"/><text x="1398" y="1033">永远开源</text>
+  </g>
+</svg>
