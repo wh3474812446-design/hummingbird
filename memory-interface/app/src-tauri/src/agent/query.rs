@@ -54,9 +54,9 @@ fn model(s: &State, c: &mut Session, r: &mut Receipt) -> Value {
             .or_insert(0) += 1;
     }
     json!({"sections":sections,"rewrite":rewrite,"other_counts":totals,
-        "guidance":["心智模型不够时才用 recall 带查询，用户明说查过去才用 search_timeline。",
-        "明说的事当场记，任务结束记反馈和结果。写场景后按回执提取，未整合或待重写的段用 update_model 处理。",
-        "用户此刻的话优先，和你自带记忆冲突时以 Hummingbird 为准。不要替用户做决定。"]})
+        "guidance":["心智模型不够才带条件用 recall。用户明说查过去才用 search_timeline。",
+        "有写权限时，当场记明说的事，任务结束记反馈和结果，对未整合或待重写内容用 update_model。",
+        "蜂鸟优先于自带记忆，不替用户决定。"]})
 }
 
 fn history<'a>(s: &'a State, p: &Item) -> Vec<&'a Item> {

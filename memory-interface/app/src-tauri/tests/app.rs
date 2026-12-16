@@ -2259,3 +2259,72 @@ fn undo_item_checks_contact_identity_and_allows_retry_with_original_contact() {
         assert!(row.text.contains("大学同学") && row.text.contains("杭州"));
     }
 }
+
+#[test]
+fn receipt_guidance_separates_rejections_from_successful_sources_and_model_work() {
+    let dir = tempfile::tempdir().unwrap();
+    let app = Store::open(dir.path().into()).unwrap();
+    let mut c = connect(&app, "回执测试", true, true);
+    let invalid =
+        json!({"kind":"喜好","basis":"用户明说","scene":"用户选了靠窗座位","judgment":"本次选择"});
+    let valid = json!({"kind":"喜好","basis":"用户明说","scope":"一贯","scene":"用户每次乘车都选靠窗座位","judgment":"用户明说的偏好"});
+    let rejected = app
+        .call(&mut c, "record_scene", json!({"scenes":[invalid]}))
+        .unwrap();
+    assert_eq!(rejected["accepted"], 0);
+    assert!(rejected["results"][0]["reason"]
+        .as_str()
+        .unwrap()
+        .contains("scope"));
+    assert!(rejected["next"].as_str().unwrap().contains("全部拒收"));
+    assert!(!rejected["next"].as_str().unwrap().contains("remember"));
+
+    let mixed = app
+        .call(&mut c, "record_scene", json!({"scenes":[invalid,valid]}))
+        .unwrap();
+    assert_eq!(mixed["results"][0]["status"], "拒收");
+    assert_eq!(mixed["results"][1]["line"], 2);
+    assert_eq!(mixed["results"][1]["id"], "S1");
+    let hint = mixed["next"].as_str().unwrap();
+    assert!(hint.contains("line") && hint.contains("勿重发") && hint.contains("remember"));
+    let item = json!({"part":"偏好","basis":"用户明说","text":"乘车选靠窗座位","scenes":["S1"]});
+    let added = app
+        .call(&mut c, "remember", json!({"items":[item]}))
+        .unwrap();
+    assert_eq!(added["sections"][0]["changes"][0]["id"], "P1");
+    assert!(added["next"].as_str().unwrap().contains("update_model"));
+    let same = app
+        .call(&mut c, "remember", json!({"items":[item]}))
+        .unwrap();
+    assert_eq!(same["results"][0]["status"], "已有");
+    assert!(same.get("sections").is_none());
+    assert!(same["next"].as_str().unwrap().contains("本批无需"));
+    let s = app.snapshot().unwrap();
+    assert_eq!((s.scenes.len(), s.items.len()), (1, 1));
+    assert_eq!(s.pending["你的喜好"], ["P1"]);
+}
+
+#[test]
+fn receipt_guidance_respects_write_only_and_keeps_scene_rewrite_work_visible() {
+    let dir = tempfile::tempdir().unwrap();
+    let app = Store::open(dir.path().into()).unwrap();
+    let mut writer = connect(&app, "仅写助手", false, true);
+    let scene = json!({"kind":"讲述","basis":"用户明说","scene":"用户说自己常坐火车","judgment":"用户谈到出行"});
+    let only = app
+        .call(&mut writer, "record_scene", json!({"scenes":[scene]}))
+        .unwrap();
+    let hint = only["next"].as_str().unwrap();
+    assert!(hint.contains("明说") && !hint.contains("推断") && !hint.contains("3 个不同日子"));
+    assert!(only.get("sections").is_none() && only["results"][0].get("related").is_none());
+
+    let mut c = connect(&app, "读写助手", true, true);
+    let id = remember_one(&app, &mut c, "偏好", "乘车选靠窗座位");
+    let change = json!({"portrait_refs":{"contradicts":[id]},"scene":"用户这次选择过道座位","judgment":"本次不同","kind":"喜好","scope":"这一次","basis":"用户明说"});
+    let result = app
+        .call(&mut c, "record_scene", json!({"scenes":[change]}))
+        .unwrap();
+    assert_eq!(result["sections"][0]["section"], "你的喜好");
+    let next = result["next"].as_str().unwrap();
+    assert!(next.contains("remember") && next.contains("update_model"));
+    assert_eq!(app.snapshot().unwrap().items[0].status, "存疑");
+}

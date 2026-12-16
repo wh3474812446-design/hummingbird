@@ -224,14 +224,13 @@ pub(super) fn batch(s: &mut State, c: &mut Session, a: &Value, tool: &str) -> Re
             }
         }
     }
-    let mut response = json!({"results":results,"accepted":accepted,"rejected":rejected,"next":if recording{"明说的长期情况可用 remember 提取。这一次的做法需要 3 个不同日子，过去场景只用来比较。"}else{"只有印证时无需更新心智模型。"}});
+    let mut response = json!({"results":results,"accepted":accepted,"rejected":rejected});
     if c.read {
         if accepted > 0 {
             reconcile(s, &previous);
             let sections = mental::changed(s, &previous, c, &mut receipt);
             if !sections.is_empty() {
                 response["sections"] = json!(sections);
-                response["next"] = json!("请按受影响的节调 update_model，每一段分别挂依据。");
             }
         }
         for r in &results {
@@ -243,6 +242,22 @@ pub(super) fn batch(s: &mut State, c: &mut Session, a: &Value, tool: &str) -> Re
             receipt.log(s, c, "回执", tool, &[])
         }
     }
+    // Only describe work visible in this receipt, including for write-only clients.
+    let next = match (recording, response.get("sections").is_some()) {
+        _ if accepted == 0 => "本批全部拒收。逐行查看原因，勿引用失败行。",
+        (true, _) if !c.read => "仅用本会话自写场景，通过 remember 新增用户明说的长期信息。",
+        (true, false) => "明说的长期信息可用 remember。单次表现先留日记，同一做法满 3 个不同日子才可推断并引用各日场景。",
+        (true, true) => "有长期信息才用 remember。按各节最新回执调用 update_model，新增或改写段落须附依据。",
+        (false, true) => "按 sections 逐节调用 update_model，新增或改写段落须附依据。",
+        (false, false) => "逐行核对结果。本批无需更新心智模型。",
+    };
+    response["next"] = if accepted > 0 && rejected > 0 {
+        json!(format!(
+            "按 line 核对，成功行勿重发，拒收行按原因处理。{next}"
+        ))
+    } else {
+        json!(next)
+    };
     Ok(response)
 }
 

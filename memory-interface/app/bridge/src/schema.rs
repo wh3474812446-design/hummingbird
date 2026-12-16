@@ -58,7 +58,7 @@ pub fn definitions() -> Vec<Tool> {
     vec![
         tool(
             "recall",
-            "会话开始时不带参数读一次心智模型。只有心智模型不够回答当前任务时才查画像，不要为了多了解用户而查。资料仅供参考，用户此刻的话优先。见 A.5。",
+            "新会话有读权限时传 {} 读一次心智模型。当前任务需要更多细节才带条件查画像。用户当前表态优先。A.5",
             json!({
                 "query":query,"alternatives":alternatives,"part":part,"person":person,
                 "include_history":{"type":"boolean","default":false,"description":"同时返回被当前条目取代的旧版及日期"}
@@ -67,7 +67,7 @@ pub fn definitions() -> Vec<Tool> {
         ),
         tool(
             "record_scene",
-            "第 1 步。用户当场明说、决定或表达偏好，以及任务结束时的反馈和结果，写成日记，不存原话、项目内容、网页、文件、助手想法或秘密。按回执提取长期条目。见 A.2。",
+            "当场记录用户事实、决定、偏好和长期要求，任务结束记反馈与结果。不存原话、项目内容、网页、文件、助手想法、秘密或用户说“别记”的内容。A.2",
             json!({
                 "session_title":text("本次会话的简短标题"),"batch":batch,
                 "scenes":rows("按时间顺序记录，一件事一条",json!({
@@ -88,7 +88,7 @@ pub fn definitions() -> Vec<Tool> {
         ),
         tool(
             "remember",
-            "第 2 步。一条只写一个人的一个方面，写自己填 part，写名单中的别人填 person。相同用 confirms，改变用 replaces。基本信息、目标与计划、对 Agent 的要求和别人的事只收明说。见 A.3。",
+            "凭场景写画像，每条只写一人的一个方面。用户填 part，联系人填 person。印证用 confirms，变更用 replaces。基本信息、目标与计划、对 Agent 的要求及他人信息只收明说。A.3",
             json!({
                 "batch":batch,
                 "items":rows("长期信息，只有这一次的做法需在三个不同日子出现",json!({
@@ -103,7 +103,7 @@ pub fn definitions() -> Vec<Tool> {
         ),
         tool(
             "manage_stage",
-            "新建、结束或修改持续几个月以上的时期。居住、就职、上学用阶段，出差和旅行不算。见 A.7。",
+            "先记场景。持续数月的居住、就职、上学只记为阶段，出差旅行除外。A.7",
             json!({
                 "action":choice("开始、结束、修改",&["start","end","update"]),"name":text("阶段名称，开始时必填"),
                 "stage":text("结束或修改时填阶段编号"),"start":text("开始日期，按年、月或日"),
@@ -114,7 +114,7 @@ pub fn definitions() -> Vec<Tool> {
         ),
         tool(
             "update_model",
-            "第 3 步。按回执的变动或待重写提示，提交最小的段落更新。没变化交空操作。仅依据当前条目，不删未提及的细节。见 A.4。",
+            "按回执逐节更新心智模型，仅用当前依据，保留未提及细节。空 ops 会推进进度，仅确认待办无需改动时用。A.4",
             json!({
                 "section":choice("要更新的一节",&["总览","你的喜好","你是什么样的人","和你协作时"]),
                 "ops":rows("逐项校验，失败的操作修正后再提交",json!({
@@ -127,7 +127,7 @@ pub fn definitions() -> Vec<Tool> {
         ),
         tool(
             "search_timeline",
-            "仅用户明确要求查过去的经历时使用。至少一个条件，最多十个场景、三千字。每次查询有日志。见 A.6。",
+            "仅用户明说查过去时用。至少一个筛选条件，limit 不算。最多 10 条、3000 字，查询留痕。A.6",
             json!({
                 "query":query,"alternatives":alternatives,"person":person,"stage":text("阶段编号或名称"),
                 "from":text("起始日期"),"to":text("截止日期"),
@@ -137,7 +137,7 @@ pub fn definitions() -> Vec<Tool> {
         ),
         tool(
             "forget",
-            "仅用户要求忘记时使用。text 先查不删，核对后再填 ids，只能忘记本会话见过的场景或条目。告知用户可以在 App 撤销。见 A.8。",
+            "仅用户要求忘记时用。text 只查，核对后用 ids 忘记本会话见过的条目或场景。告知可在 App 撤销。A.8",
             json!({
                 "text":text("要匹配的文字，和 ids 二选一"),"ids":list("已核对的条目或场景编号，和 text 二选一")
             }),
@@ -145,7 +145,7 @@ pub fn definitions() -> Vec<Tool> {
         ),
         tool(
             "tidy",
-            "仅用户说整理一下时使用。取工作单、预览、提交；拿不准就保留。禁止推测或混淆不同的人。最后用 update_model 重写四节。见 A.9。",
+            "仅应用户要求整理。取工作单、预览、提交，最后用 update_model 重写四节。不猜测、不混淆人物，存疑保留。A.9",
             json!({
                 "action":choice("取工作单、预览或提交",&["get_sheet","preview","submit"]),
                 "sheet":text("预览或提交时填本会话工作单编号"),"next":text("下一页标记"),
@@ -160,7 +160,7 @@ pub fn definitions() -> Vec<Tool> {
         ),
         tool(
             "import",
-            "只在用户要求时开导入批次。后续写入携带批次编号。记忆列表用返回的来源场景逐行 remember，旧对话和补记先 record_scene 填原日期。见 A.12。",
+            "仅应用户要求导入。记忆列表用返回的场景编号逐条 remember，旧对话或补记先 record_scene 填原日期。后续写入有 batch 参数就填批号。A.12",
             json!({
                 "kind":choice("批次类型",&["记忆列表","旧对话","补记"]),"source":text("来源，如用户口述或某助手的记忆列表")
             }),
@@ -168,7 +168,7 @@ pub fn definitions() -> Vec<Tool> {
         ),
         tool(
             "read_rules",
-            "查阅读写规范 v3.2，省略参数获取目录。A.10 是回执，A.11 是虚构示例，示例不能当作记忆。",
+            "查规范 v3.2。省略 section 看目录。A.10 讲回执，A.11 示例勿写入。",
             json!({
                 "section":text("小节号，如 A.2")
             }),
