@@ -51,7 +51,11 @@ export function Settings() {
               </div>
               <div className="fr">
                 自动检查更新
-                <Toggle title="自动检查更新" checked={prefs.updates} set={(updates) => save({ updates })} />
+                <Toggle
+                  title="自动检查更新"
+                  checked={prefs.updates}
+                  set={(updates) => save({ updates, onboarded: true })}
+                />
               </div>
             </>
           )}
@@ -192,7 +196,7 @@ export function Settings() {
   )
 }
 
-export function Approval() {
+export function Approval({ onDecision }: { onDecision: (message: string) => void }) {
   const { sheet, setSheet, busy, run } = useUI()
   const [read, reading] = useState(true)
   const [write, writing] = useState(true)
@@ -207,12 +211,19 @@ export function Approval() {
         read: ok && read,
         write: ok && write,
       },
-      { done: () => setSheet() },
+      {
+        done: () => {
+          onDecision(
+            ok ? '已授权 ' + agent.name + '，请回到 Agent 继续。' : '已拒绝 ' + agent.name + ' 的接入请求。',
+          )
+          setSheet()
+        },
+      },
     )
   return (
     <>
       <div className="dim" />
-      <div className="sheet" role="dialog">
+      <div className="sheet approval" role="dialog" aria-label="请确认访问权限">
         <div className="hd">
           <AppIcon />
           <div>
@@ -221,6 +232,7 @@ export function Approval() {
           </div>
         </div>
         <div className="cbs">
+          <b>请确认访问权限</b>
           <label className="cb">
             <input
               type="checkbox"

@@ -429,26 +429,39 @@ export function Controls() {
   }
   if (view === 'access') {
     const a = lib.access.find((a) => a.id === sel)
-    if (!a || a.status === '已撤销') return null
+    const connect = (
+      <Button
+        title="接入 Agent"
+        icon="plug"
+        className="cap o"
+        onClick={() => setSheet({ name: 'connect' })}
+      />
+    )
+    if (!a || a.status === '已撤销') return connect
     const request = a.status === '待批准'
     const paused = a.status === '已暂停'
     return (
-      <div className="cap">
-        {request || a.status === '已拒绝' ? (
-          <>
-            {request && <Button title="拒绝" onClick={() => run(accessAction(a, '已拒绝', false, false))} />}
-            <Button title="批准" onClick={() => setSheet({ name: 'approve', agent: a })} />
-          </>
-        ) : (
-          <>
-            <Button
-              title={paused ? '恢复' : '暂停'}
-              onClick={() => run(accessAction(a, paused ? '已批准' : '已暂停'))}
-            />
-            <Button title="撤销授权" onClick={() => run(accessAction(a, '已撤销', false, false))} />
-          </>
-        )}
-      </div>
+      <>
+        {connect}
+        <div className="cap">
+          {request || a.status === '已拒绝' ? (
+            <>
+              {request && (
+                <Button title="拒绝" onClick={() => run(accessAction(a, '已拒绝', false, false))} />
+              )}
+              <Button title="批准" onClick={() => setSheet({ name: 'approve', agent: a })} />
+            </>
+          ) : (
+            <>
+              <Button
+                title={paused ? '恢复' : '暂停'}
+                onClick={() => run(accessAction(a, paused ? '已批准' : '已暂停'))}
+              />
+              <Button title="撤销授权" onClick={() => run(accessAction(a, '已撤销', false, false))} />
+            </>
+          )}
+        </div>
+      </>
     )
   }
   if (view === 'reads') return null

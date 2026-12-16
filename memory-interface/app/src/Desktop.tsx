@@ -9,7 +9,8 @@ import { List, SearchResults, PartMenu, Sidebar, FilesButton, Controls } from '.
 import { Settings, Approval, UpdateNotice } from './Settings'
 import { Button } from './common'
 import { StageChart } from './stages'
-import { AppIcon, Icon } from './icons'
+import { Icon } from './icons'
+import { Connect } from './Connect'
 import type { State } from './model'
 
 export function Desktop() {
@@ -63,6 +64,7 @@ function Window({ state, setState }: { state: State; setState: (data: State) => 
   const previewEpoch = useRef(0)
   const [menu, setMenu] = useState<Menu>()
   const [sheet, setSheet] = useState<Sheet>()
+  const [accessNotice, setAccessNotice] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [hidden, hide] = useState(window.innerWidth < 960)
@@ -92,7 +94,7 @@ function Window({ state, setState }: { state: State; setState: (data: State) => 
   }
   useEffect(() => {
     function dismiss(e: KeyboardEvent) {
-      if (e.metaKey && e.key === ',' && state.settings.onboarded) {
+      if (e.metaKey && e.key === ',' && sheet?.name !== 'approve') {
         e.preventDefault()
         setSheet({ name: 'settings' })
         return
@@ -125,6 +127,7 @@ function Window({ state, setState }: { state: State; setState: (data: State) => 
   const fail = (e: unknown) => setError(errorText(e))
   const move = (next: Page) => {
     previewEpoch.current++
+    setAccessNotice('')
     editing(undefined)
     setMenu(undefined)
     setError('')
@@ -147,12 +150,18 @@ function Window({ state, setState }: { state: State; setState: (data: State) => 
   }
   const pending = lib.requests[0]
   useEffect(() => {
-    if (pending && state.settings.onboarded) setSheet({ name: 'approve', agent: pending })
-  }, [pending?.id, pending?.requested_at, state.settings.onboarded])
+    if (pending) setSheet({ name: 'approve', agent: pending })
+  }, [pending?.id, pending?.requested_at])
+  useEffect(() => {
+    if (!accessNotice) return
+    const timer = window.setTimeout(() => setAccessNotice(''), 6000)
+    return () => window.clearTimeout(timer)
+  }, [accessNotice])
   const run: Run = async (action, opts = {}) => {
     if (busy) return
     setBusy(true)
     setError('')
+    if (action.type === 'access') setAccessNotice('')
     try {
       if (opts.anchor) {
         if (opts.rebase) opts.revision = opts.rebase(state)
@@ -218,7 +227,7 @@ function Window({ state, setState }: { state: State; setState: (data: State) => 
   }
   useEffect(() => {
     const nav = api.onNavigate((name) => {
-      if (name === 'settings') setSheet({ name: 'settings' })
+      if (name === 'settings') setSheet((open) => (open?.name === 'approve' ? open : { name: 'settings' }))
       const [view, sel] = name.split(':')
       if (view === 'writes' || view === 'reads') {
         home(view)
@@ -261,6 +270,7 @@ function Window({ state, setState }: { state: State; setState: (data: State) => 
     if (view === 'writes' && lib.newWrites.length) void run({ type: 'seen' })
   }, [view, lib.newWrites[0]?.at])
   const choose = (updates: boolean) => run({ type: 'settings', data: { updates, onboarded: true } })
+  const canNotify = !sheet && !menu && !edit && !error && !state.warning
   const wide = view === 'stages' && !query
   return (
     <UIContext.Provider
@@ -276,7 +286,8 @@ function Window({ state, setState }: { state: State; setState: (data: State) => 
           setError('')
         },
         sheet,
-        setSheet,
+        setSheet: (next) =>
+          setSheet(next?.name === 'connect' && pending ? { name: 'approve', agent: pending } : next),
         menu,
         setMenu,
         run,
@@ -398,54 +409,27 @@ function Window({ state, setState }: { state: State; setState: (data: State) => 
             </div>
           </div>
         )}
-        {sheet?.name === 'connect' && (
-          <>
-            <div className="dim" />
-            <div className="sheet" role="dialog">
-              <div className="tt2">接入 Agent</div>
-              <div>对你的 Agent 说</div>
-              <div className="say">
-                <span>接入我的 Hummingbird 记忆库</span>
-                <button
-                  className="btn"
-                  onClick={async () => {
-                    try {
-                      await navigator.clipboard.writeText('接入我的 Hummingbird 记忆库')
-                    } catch (e) {
-                      fail(e)
-                    }
-                  }}
-                >
-                  拷贝
-                </button>
-              </div>
-              <div className="wait">等待连接…</div>
-              <div className="btns">
-                <button className="btn" onClick={() => setSheet(undefined)}>
-                  完成
-                </button>
-              </div>
-            </div>
-          </>
-        )}
-        {sheet?.name === 'approve' && <Approval key={sheet.agent.id} />}
+        {sheet?.name === 'connect' && <Connect />}
+        {sheet?.name === 'approve' && <Approval key={sheet.agent.id} onDecision={setAccessNotice} />}
         {sheet?.name === 'settings' && <Settings />}
-        {!state.settings.onboarded && (
-          <>
-            <div className="dim" />
-            <div role="dialog" className="alert">
-              <AppIcon />
-              <b>自动检查更新？</b>
-              <div className="btns">
-                <button disabled={busy} className="btn" onClick={() => choose(false)}>
-                  不检查
-                </button>
-                <button disabled={busy} className="btn pri" onClick={() => choose(true)}>
-                  检查
-                </button>
-              </div>
-            </div>
-          </>
+        {canNotify && accessNotice && (
+          <div className="notice" role="status">
+            {accessNotice}
+            <button aria-label="关闭接入提示" onClick={() => setAccessNotice('')}>
+              ×
+            </button>
+          </div>
+        )}
+        {canNotify && !state.settings.onboarded && !pending && !accessNotice && (
+          <div className="notice update-choice" role="group" aria-label="更新偏好">
+            <span>自动检查更新？</span>
+            <button disabled={busy} className="btn" onClick={() => choose(false)}>
+              不检查
+            </button>
+            <button disabled={busy} className="btn pri" onClick={() => choose(true)}>
+              检查
+            </button>
+          </div>
         )}
         {!edit && (error || state.warning) && (
           <div className="notice" role="alert">

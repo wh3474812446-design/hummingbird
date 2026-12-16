@@ -9,6 +9,6 @@ mod model;
 mod projection;
 mod store;
 
-pub use ipc::start as serve;
+pub use ipc::{connection_info, start as serve};
 pub use model::Session as ClientSession;
 pub use store::Store;

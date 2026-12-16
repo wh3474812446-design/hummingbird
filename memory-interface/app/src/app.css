@@ -124,7 +124,20 @@ svg{display:block}
 .paths{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:12px}
 .paths .btn{height:32px;padding:0 18px;border-radius:16px}
 .say{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding:9px 12px;border-radius:9px;background:#F4F4F6;color:#000}
-.wait{display:flex;align-items:center;gap:8px;margin-top:14px;color:var(--t2)}
+.win:has(.connect,.approval) .paths{visibility:hidden}
+.sheet.connect{width:432px;margin-left:-216px}
+.sheet.connect .hd .ss,.sheet.approval .ss{line-height:18px;color:var(--body)}
+.sheet.approval .r{color:var(--body)}
+.connect .say{margin:18px 0 14px;font-weight:600}
+.connect .say .pri,.update-choice .btn.pri,.approval .btn.pri:not(:disabled){color:#332100}
+.connect details{padding-bottom:14px;border-bottom:1px solid var(--sep)}
+.connect summary{cursor:pointer;color:var(--body)}
+.connect .kvs{-webkit-user-select:text;user-select:text}
+.connect code{font:12px/17px ui-monospace,monospace;white-space:pre-wrap}
+.connect details .btn{margin:8px 0 0 auto}
+.connect .tx{font-size:12px;margin:0 0 12px}
+.connect .btns{align-items:center;margin-top:14px}
+.wait{display:flex;align-items:center;gap:4px;margin-right:auto;color:var(--body)}
 .alert .kvs,.sheet .kvs{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;margin-top:10px;text-align:left;font-size:12px;line-height:16px;color:var(--body)}
 .alert .kvs .k,.sheet .kvs .k{color:var(--t2)}
 .cb .r{color:var(--t2);margin-left:4px}
@@ -297,6 +310,8 @@ button.lk{text-align:left;vertical-align:baseline;display:inline}
 .error{color:#ab3a29;margin-top:8px;font-size:13px;line-height:18px;overflow-wrap:anywhere}
 .notice{position:fixed;z-index:60;bottom:16px;left:50%;transform:translateX(-50%);background:#fff;box-shadow:0 2px 15px rgba(0,0,0,.18);padding:7px 12px;border-radius:10px;display:flex;align-items:center;gap:10px}
 .notice button{color:var(--t2);font-size:18px}
+.notice.update-choice{padding:10px 12px 10px 16px}
+.update-choice .btn{font-size:13px;color:var(--t1)}
 .actions{display:flex;align-items:center;gap:10px;margin-top:6px}
 h3 .lk{font-weight:400;margin-left:10px}
 .busy button{pointer-events:none}

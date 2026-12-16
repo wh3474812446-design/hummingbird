@@ -7,6 +7,7 @@ fn main() {
     let req: Value = serde_json::from_reader(std::io::stdin()).unwrap();
     let args = &req["args"];
     let result = match req["command"].as_str().unwrap() {
+        "connection_info" => hummingbird::connection_info(),
         "export_library" => db
             .export_to(
                 std::path::Path::new(args["path"].as_str().unwrap()),

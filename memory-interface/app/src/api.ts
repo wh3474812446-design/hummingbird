@@ -16,6 +16,7 @@ export const errorText = (e: unknown) => (e instanceof Error ? e.message : Strin
 export type Preview = { digest?: string; effects: string[]; skipped: string[]; revision: number }
 
 export const api = {
+  connectionInfo: () => invoke<{ command: string; isolated: boolean }>('connection_info'),
   checkUpdates: () => invoke<string | null>('check_updates'),
   exportLibrary: (format: 'jsonl' | 'markdown', path: string) =>
     invoke<string>('export_library', { format, path }),

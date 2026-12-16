@@ -4,7 +4,18 @@ import { act, cleanup, render, screen, within, waitFor } from '@testing-library/
 import userEvent from '@testing-library/user-event'
 import { mockIPC, clearMocks } from '@tauri-apps/api/mocks'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync, readdirSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  copyFileSync,
+  mkdtempSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  readdirSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Desktop } from '../src/Desktop'
@@ -12,17 +23,24 @@ import { Desktop } from '../src/Desktop'
 let dir: string
 let localZone: string | undefined
 let previewGate: Promise<void> | undefined
+const bridge = "/Applications/我的 Agent's/Hummingbird.app/Contents/MacOS/hummingbird-bridge"
+let isolated: boolean
+let updateChecks: number
 beforeAll(() => {
   execFileSync('cargo', ['build', '--quiet', '-p', 'hummingbird', '--example', 'window_test'])
 }, 60000)
 beforeEach(() => {
   localZone = undefined
   previewGate = undefined
+  isolated = false
+  updateChecks = 0
   dir = mkdtempSync(join(tmpdir(), 'hb-desktop-'))
   mkdirSync(join(dir, 'backups'))
   // Only replace the OS transport. Each command reopens the real Rust app storage.
   mockIPC(
     (command, args) => {
+      if (command === 'connection_info') return { command: bridge, isolated }
+      if (command === 'check_updates') updateChecks++
       if (command === 'plugin:dialog|open')
         return args.options.directory
           ? args.options.title
@@ -122,14 +140,18 @@ it('桌面入口开机显示自动更新选择，空库展示可拷贝的 Agent 
   root.id = 'desk'
   document.body.append(root)
   const app = await import('../src/main')
-  await click('检查')
-  await click('接入 Agent')
-  expect(await screen.findByText('接入我的 Hummingbird 记忆库')).toBeTruthy()
-  expect(screen.getByText('等待连接…')).toBeTruthy()
-  await click('完成')
-  expect(screen.queryByRole('dialog')).toBeNull()
-  app.root.unmount()
-  root.remove()
+  try {
+    await userEvent.click(await screen.findByRole('button', { name: '检查' }, { timeout: 5000 }))
+    await click('接入 Agent')
+    expect(await screen.findByText('等待 Agent 发起连接')).toBeTruthy()
+    expect(screen.getByRole('button', { name: '拷贝接入指令' })).toBeTruthy()
+    expect(updateChecks).toBe(1)
+    await click('完成')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  } finally {
+    app.root.unmount()
+    root.remove()
+  }
 })
 it('用 ⌘, 打开设置，保存不要记的关键词后重新打开可见', async () => {
   await enter()
@@ -750,14 +772,26 @@ it('WR05 WR07 导入历史值可见，整批撤销后仍保留审核明细', asy
   expect(main.getByText(/已撤销/)).toBeTruthy()
 })
 
-it('FT06 FT07 拷贝接入句并关闭等待窗', async () => {
+it('FT06 FT07 拷贝接入指令与原始路径，关闭等待窗不会授权', async () => {
   const user = userEvent.setup()
   await enter()
   await click('接入 Agent')
-  await user.click(screen.getByRole('button', { name: '拷贝' }))
-  expect(await navigator.clipboard.readText()).toBe('接入我的 Hummingbird 记忆库')
+  await user.click(await screen.findByRole('button', { name: '拷贝接入指令' }))
+  const prompt = await navigator.clipboard.readText()
+  for (const value of [bridge, 'hummingbird', 'stdio', '无需参数', '批准', '同名'])
+    expect(prompt).toContain(value)
+  expect(prompt).not.toContain(dir)
+  expect(prompt).not.toContain('HUMMINGBIRD_HOME')
+  expect(screen.getByText('已拷贝指令')).toBeTruthy()
+  await user.click(screen.getByText('手动配置'))
+  expect(screen.getByText(bridge)).toBeTruthy()
+  expect(screen.getByText('[]')).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: '拷贝路径' }))
+  expect(await navigator.clipboard.readText()).toBe(bridge)
   await click('完成')
   expect(screen.queryByRole('dialog')).toBeNull()
+  const { invoke } = await import('@tauri-apps/api/core')
+  expect((await invoke<{ access: unknown[] }>('snapshot')).access).toEqual([])
 })
 
 // 代码审查 2026-12-16 的窗口回归用例。
@@ -924,4 +958,105 @@ it('P3 保存的确认菜单打开后编辑对象被别处改过，提示冲突�
   expect((await screen.findByRole('alert')).textContent).toContain('已被改动')
   const latest = await invoke<{ items: Array<{ id: string; text: string }> }>('snapshot')
   expect(latest.items.find((p) => p.id === 'P1')?.text).toBe('一周骑行 3 次')
+})
+
+it('首次接入时先批准，更新选择不阻挡接入，也不默认联网', async () => {
+  const { invoke } = await import('@tauri-apps/api/core')
+  const { emit } = await import('@tauri-apps/api/event')
+  render(<Desktop />)
+  await click('接入 Agent')
+  expect(await screen.findByText('等待 Agent 发起连接')).toBeTruthy()
+  expect(screen.queryByText('自动检查更新？')).toBeNull()
+  await expect(invoke('test_connect')).rejects.toThrow('批准')
+  await act(async () => {
+    await emit('changed')
+  })
+  await screen.findByText('请确认访问权限')
+  expect(screen.getAllByRole('dialog')).toHaveLength(1)
+  expect(screen.queryByText('等待 Agent 发起连接')).toBeNull()
+  expect(screen.queryByText('自动检查更新？')).toBeNull()
+  expect(screen.getByText('/tmp/test-client')).toBeTruthy()
+  await click('批准')
+  expect((await screen.findByRole('status')).textContent).toContain('已授权')
+  expect(updateChecks).toBe(0)
+  await click('关闭接入提示')
+  await click('不检查')
+  expect(updateChecks).toBe(0)
+  await click('接入')
+  expect(await screen.findByText('已授权')).toBeTruthy()
+})
+
+it('首启已有待批准请求时直接显示权限，拒绝后不会自行重弹', async () => {
+  const { invoke } = await import('@tauri-apps/api/core')
+  await expect(invoke('test_connect')).rejects.toThrow('批准')
+  render(<Desktop />)
+  await screen.findByText('测试助手 请求接入')
+  expect(screen.queryByText('自动检查更新？')).toBeNull()
+  await click('拒绝')
+  expect((await screen.findByRole('status')).textContent).toContain('已拒绝')
+  await click('关闭接入提示')
+  await click('不检查')
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(updateChecks).toBe(0)
+})
+
+it('接入页可再接一个 Agent，独立库提示隔离且不复制库路径，剪贴板异常不报成功', async () => {
+  const user = userEvent.setup()
+  isolated = true
+  await enter()
+  await click('接入')
+  await click('接入 Agent')
+  await user.click(await screen.findByRole('button', { name: '拷贝接入指令' }))
+  const prompt = await navigator.clipboard.readText()
+  expect(prompt).toContain('HUMMINGBIRD_HOME')
+  expect(prompt).not.toContain(dir)
+  const copy = vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new Error('无剪贴板权限'))
+  try {
+    await user.click(screen.getByRole('button', { name: '已拷贝指令' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('无剪贴板权限')
+    expect(screen.queryByText('已拷贝指令')).toBeNull()
+  } finally {
+    copy.mockRestore()
+  }
+})
+
+it('接入路径随 App 移动而变化，接口丢失或不可执行时不返回可复制的路径', () => {
+  const folder = join(realpathSync(dir), "我的 Agent's")
+  const moved = join(realpathSync(dir), '移动后')
+  mkdirSync(folder)
+  copyFileSync('target/debug/examples/window_test', join(folder, 'window_test'))
+  function info(path: string, customHome = false) {
+    const env = { ...process.env }
+    if (customHome) env.HUMMINGBIRD_HOME = dir
+    else delete env.HUMMINGBIRD_HOME
+    return JSON.parse(
+      execFileSync(join(path, 'window_test'), [dir], {
+        input: JSON.stringify({ command: 'connection_info' }),
+        encoding: 'utf8',
+        env,
+      }),
+    )
+  }
+  const binary = 'hummingbird-bridge'
+  expect(info(folder).Err).toContain('找不到蜂鸟接口程序')
+  writeFileSync(join(folder, binary), '', { mode: 0o600 })
+  expect(info(folder).Err).toContain('不可执行')
+  chmodSync(join(folder, binary), 0o700)
+  expect(info(folder).Ok).toEqual({ command: join(folder, binary), isolated: false })
+  renameSync(folder, moved)
+  expect(info(moved, true).Ok).toEqual({ command: join(moved, binary), isolated: true })
+}, 15000)
+
+it('已授权的 Agent 再次接入时结束等待，不重复弹批准', async () => {
+  await enter()
+  const { invoke, emit } = await approve()
+  await click('接入 Agent')
+  await screen.findByText('等待 Agent 发起连接')
+  await invoke('test_tools', { calls: [{ name: 'recall', arguments: {} }] })
+  await act(async () => {
+    await emit('changed')
+  })
+  expect(await screen.findByText('已授权 测试助手')).toBeTruthy()
+  expect(screen.queryByText('等待 Agent 发起连接')).toBeNull()
+  expect(screen.queryByRole('button', { name: '批准' })).toBeNull()
 })

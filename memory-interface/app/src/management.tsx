@@ -609,7 +609,7 @@ export function AccessDetail() {
         </div>
       )}
       <div className="kv">
-        <Field label="状态">{a.status !== '已批准' && a.status}</Field>
+        <Field label="状态">{a.status === '已批准' ? '已授权' : a.status}</Field>
         <Field label="请求">{!allowed && full(a.requested_at)}</Field>
         {allowed && (
           <>

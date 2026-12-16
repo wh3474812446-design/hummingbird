@@ -75,10 +75,27 @@ fn bind(path: &Path) -> io::Result<UnixListener> {
     Ok(listener)
 }
 
+fn bridge_path() -> Result<PathBuf, String> {
+    env::current_exe()
+        .map(|exe| exe.with_file_name(BRIDGE))
+        .map_err(|e| format!("无法定位蜂鸟接口，{e}"))
+}
+
+pub fn connection_info() -> Result<Value, String> {
+    let bridge = bridge_path()?;
+    let file = bridge
+        .metadata()
+        .map_err(|e| format!("找不到蜂鸟接口程序，{e}"))?;
+    if !file.is_file() || file.permissions().mode() & 0o111 == 0 {
+        return Err("蜂鸟接口程序不可执行，请检查安装。".into());
+    }
+    let command = bridge.to_str().ok_or("接口路径无效")?;
+    // The clipboard needs the executable, never the database directory or credentials.
+    Ok(serde_json::json!({"command":command,"isolated":env::var_os("HUMMINGBIRD_HOME").is_some()}))
+}
+
 pub fn start(app: AppHandle, dir: PathBuf) -> Result<(), String> {
-    let bridge = env::current_exe()
-        .map_err(|e| e.to_string())?
-        .with_file_name(BRIDGE);
+    let bridge = bridge_path()?;
     let listener = bind(&socket_path(&dir)).map_err(|e| format!("无法启用本机 MCP 接口，{e}"))?;
     onboarding(&bridge).map_err(|e| format!("接入说明创建失败，{e}"))?;
     thread::Builder::new()

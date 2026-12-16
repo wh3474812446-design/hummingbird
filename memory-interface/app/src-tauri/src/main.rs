@@ -9,6 +9,10 @@ use tauri::{
 };
 
 #[tauri::command]
+fn connection_info() -> Result<Value, String> {
+    hummingbird::connection_info()
+}
+#[tauri::command]
 fn snapshot(db: State<Store>) -> Result<Value, String> {
     db.snapshot().map(|s| json!(s))
 }
@@ -206,6 +210,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
+            connection_info,
             snapshot,
             search,
             preview,
