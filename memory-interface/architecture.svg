@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1064" viewBox="0 0 1600 1064" font-family="PingFang SC, Hiragino Sans GB, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
-  <title>Hummingbird 热插拔记忆 · 架构 v0.9</title>
+  <title>Hummingbird 热插拔记忆 · 架构 v0.13</title>
   <defs>
     <marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563EB"/></marker>
     <marker id="a-cyan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0891B2"/></marker>
@@ -13,7 +13,7 @@
 
   <!-- 背景与标题 -->
   <rect width="1600" height="1064" fill="#FBFAF7"/>
-  <text x="48" y="62" font-size="30" font-weight="700" fill="#111827">Hummingbird 热插拔记忆 · 架构 v0.9</text>
+  <text x="48" y="62" font-size="30" font-weight="700" fill="#111827">Hummingbird 热插拔记忆 · 架构 v0.13</text>
   <text x="48" y="94" font-size="16" fill="#6B7280">App 不接模型：接入的 Agent 负责理解，App 负责把关。时间线 → 画像 → 心智模型；Agent 平时只读心智模型。</text>
 
   <!-- 你 → 门卫：批准接入 -->
@@ -71,7 +71,7 @@
     <text x="350" y="642">＋ 核对发起连接的程序</text>
     <text x="350" y="670">授权只分读、写</text>
     <text x="350" y="690">服务说明 776 字符</text>
-    <text x="350" y="710">规范全文 v3.0</text>
+    <text x="350" y="710">规范全文 v3.2</text>
     <text x="350" y="738" fill="#9CA3AF">第一版不做钩子</text>
   </g>
 
@@ -87,7 +87,7 @@
   <g font-size="13.5" fill="#334155">
     <text x="606" y="277">· 令牌对得上、有读写权限，否则拒绝</text>
     <text x="606" y="301">· 拦密钥、证件号、卡号；联系人页拦电话邮箱</text>
-    <text x="606" y="325">· 暂停记录、不要记的主题、注入特征</text>
+    <text x="606" y="325">· 暂停读写、不要记的主题、注入特征</text>
     <text x="606" y="349">· 放宽 Agent 权限的要求 → 拒收</text>
   </g>
 
@@ -172,11 +172,11 @@
   <text x="1414" y="200" font-size="24" font-weight="700" fill="#9A3412">你</text>
   <text x="1414" y="224" font-size="12.5" fill="#C2410C">记忆归你所有</text>
   <g font-size="14" fill="#7C2D12">
-    <text x="1414" y="258">时间线（日记）</text>
+    <text x="1414" y="258">汇总（日记）</text>
     <text x="1414" y="285">人生阶段</text>
     <text x="1414" y="312">身边的人</text>
     <text x="1414" y="339">建联系人</text>
-    <text x="1414" y="366">关于你（画像）</text>
+    <text x="1414" y="366">画像</text>
     <text x="1414" y="393">心智模型（只看）</text>
     <text x="1414" y="420">改动记录 · 撤销</text>
     <text x="1414" y="447">被谁读过</text>
@@ -184,9 +184,8 @@
   </g>
   <rect x="1408" y="492" width="132" height="84" rx="10" fill="#FFEDD5"/>
   <g font-size="13" fill="#9A3412">
-    <text x="1418" y="517">修改 · 删除</text>
-    <text x="1418" y="540">认同 · 不认同</text>
-    <text x="1418" y="563">撤销任意一次改动</text>
+    <text x="1418" y="528">修改 · 删除</text>
+    <text x="1418" y="552">撤销任意一次改动</text>
   </g>
   <rect x="1408" y="596" width="132" height="146" rx="10" fill="#FFEDD5"/>
   <g font-size="13" fill="#9A3412">

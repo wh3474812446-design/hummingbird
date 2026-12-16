@@ -1,0 +1,1289 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Hummingbird</title>
+<style>
+:root{--ac:#F7A500;--sel:#FFE390;--t1:rgba(0,0,0,.85);--t2:rgba(0,0,0,.5);--t3:rgba(0,0,0,.3);--body:#454545;--sep:#E5E5E5}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:13px/17px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color:var(--t1);-webkit-font-smoothing:antialiased;overflow:hidden;cursor:default;user-select:none}
+svg{display:block}
+#desk{position:relative;width:100vw;height:100vh;overflow:auto;display:flex;background:linear-gradient(165deg,#26306C 0%,#36397E 42%,#6A5899 78%,#B07B98 100%)}
+
+/* window */
+.win{position:relative;flex:none;margin:auto;width:min(1120px,100vw);height:min(750px,100vh);min-width:760px;min-height:520px;border-radius:17px;overflow:hidden;display:flex;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.3),0 24px 70px rgba(0,0,0,.35)}
+#desk.mb{overflow:hidden}
+.mb .win{margin:34px auto auto;height:750px}
+/* 侧栏收起时，红绿灯和侧栏按钮移到列表栏左上角 */
+.lead{position:absolute;z-index:4;left:0;top:0;width:128px;height:52px}
+.lead .gl{position:absolute;left:84px;top:8px}
+.ns .lh{padding-left:128px}
+
+/* sidebar */
+.sb{width:228px;flex:none;position:relative;border-right:.5px solid #D5D4D5;background:radial-gradient(150% 52% at 0% 0%,#E2E5F8 0%,rgba(226,229,248,0) 78%),radial-gradient(150% 58% at 0% 100%,#F4E5E2 0%,rgba(244,229,226,0) 85%),#EDECEE}
+.tls{position:absolute;left:19px;top:19px;display:flex;gap:10px}
+.tls i{width:13px;height:13px;border-radius:50%;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.12)}
+.tls i:nth-child(1){background:#F77A72}.tls i:nth-child(2){background:#FCC536}.tls i:nth-child(3){background:#7DD35B}
+.sbtn{position:absolute;top:8px;right:7.5px;display:flex;gap:7.5px}
+.gl{width:36px;height:36px;border-radius:18px;display:grid;place-items:center;color:#1d1d1f;background:rgba(255,255,255,.3);box-shadow:0 0 0 .5px rgba(0,0,0,.1),0 1px 3px rgba(0,0,0,.06)}
+.gl svg{width:19px;height:19px}
+.gl.on{background:var(--sel)}
+.sbl{position:absolute;top:52px;left:0;right:0;bottom:0;overflow:auto;padding-bottom:12px}
+.sbh{font-size:11px;line-height:13px;font-weight:600;color:#7C7D93;padding:4px 0 3px 17px}
+.sbh~.sbh{margin-top:14px}
+.sbr{height:32px;margin:0 10px;border-radius:9px;display:flex;align-items:center;padding:0 9px 0 6px;color:#000}
+.sbr.on{background:rgba(0,0,0,.1)}
+.sbr svg{width:18px;height:18px;color:var(--ac);flex:none}
+.sbr .n{margin-left:7px;flex:1;white-space:nowrap}
+.sbr .c{color:rgba(0,0,0,.42)}
+
+/* list column */
+.ls{width:clamp(220px,25vw,280px);flex:none;position:relative;background:#fff;border-right:.5px solid var(--sep)}
+.lh{position:absolute;top:0;left:0;right:0;height:52px;padding:11px 0 0 20.5px}
+.lh .t{font-weight:700;line-height:15px;color:rgba(0,0,0,.7)}
+.lh .s{font-size:11px;line-height:14px;color:var(--t2);margin-top:1px}
+.lh .gl{position:absolute;right:8px;top:8px;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.12),0 1px 3px rgba(0,0,0,.07)}
+.lb{position:absolute;top:0;left:0;right:0;bottom:0;overflow:auto;padding:52px 0 14px}
+.ls:before,.dt:before{content:"";position:absolute;z-index:2;left:0;right:0;top:0;height:60px;background:linear-gradient(#fff 72%,rgba(255,255,255,0));pointer-events:none}
+.lh{z-index:3}
+.sec{margin:0 16px 0;padding:12px 0 9px;font-size:15px;line-height:18px;font-weight:700;color:var(--t1);border-bottom:1px solid var(--sep)}
+.sec~.sec{margin-top:14px}
+.row{position:relative;height:56px;margin:0 10px;border-radius:10px;padding:11px 14px 0 25px}
+.row .t{font-weight:700;line-height:17px;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .s{font-size:12px;line-height:16px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .s b{font-weight:400;color:var(--t1);margin-right:7px}
+.row:after{content:"";position:absolute;left:25px;right:6px;bottom:0;border-bottom:1px solid var(--sep)}
+.row.on{background:var(--sel)}
+.row.on:after,.row.pre:after,.row.last:after{display:none}
+.dot{display:inline-block;width:6px;height:6px;border-radius:3px;background:var(--ac);margin:0 4px 1px 0;vertical-align:middle}
+.empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--t2)}
+
+/* detail */
+.dt{flex:1;position:relative;min-width:0;background:#fff}
+.tb{position:absolute;z-index:3;top:8px;left:8.5px;right:8px;height:36px;display:flex;gap:7.5px;align-items:center}
+.cap{height:36px;border-radius:18px;display:flex;align-items:center;padding:0 3px;color:#1d1d1f;background:linear-gradient(#FDFDFD,#F4F4F6);box-shadow:0 0 0 .5px rgba(0,0,0,.13),0 1px 3px rgba(0,0,0,.07)}
+.cap.o{width:36px;padding:0;justify-content:center}
+.cap .b{height:36px;min-width:34px;padding:0 9px;display:grid;place-items:center;white-space:nowrap}
+.cap .b.x{color:#A0A0A2}
+.cap svg{width:19px;height:19px}
+.srch{margin-left:auto;flex:0 1 257px;min-width:110px;height:36px;border-radius:18px;display:flex;align-items:center;gap:7px;padding:0 13px;color:#7D7D7E;background:#F8F8F9;box-shadow:0 0 0 .5px rgba(0,0,0,.1),0 1px 2px rgba(0,0,0,.05)}
+.srch svg{width:16px;height:16px;color:#797A7B;flex:none}
+.srch input{flex:1;min-width:0;border:0;outline:none;background:transparent;font:inherit;color:var(--t1)}
+.srch input::placeholder{color:#7D7D7E}
+.srch .qx{flex:none;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;font-size:12px;line-height:1;color:#fff;background:#B5B5B7}
+.lb .more{margin:2px 10px 0;padding:6px 25px;font-size:12px;color:var(--t2)}
+.lb .nores{padding:40px 0;text-align:center;color:var(--t2)}
+.db{position:absolute;top:0;left:0;right:0;bottom:0;overflow:auto;padding:62px 24px 56px 24.5px}
+
+/* document */
+.doc{color:var(--body)}
+.doc h1{font-size:16px;line-height:21px;font-weight:700;margin:0}
+.doc h2{font-size:16px;line-height:21px;font-weight:700;margin:22px 0 5px}
+.doc h3{font-size:13px;line-height:17px;font-weight:700;margin:20px 0 4px}
+.doc .meta{color:var(--t2);margin-top:2px}
+.doc p{margin:10px 0 0}
+.lk{cursor:pointer;text-decoration:underline;text-decoration-color:rgba(0,0,0,.22);text-decoration-thickness:1px;text-underline-offset:2px}
+.lk:hover{color:#000;text-decoration-color:currentColor}
+/* 时间线：一天的会话竖着排 */
+.tl{margin-top:16px}
+.tn{position:relative;display:grid;grid-template-columns:68px 24px minmax(0,1fr);align-items:start}
+.tn+.tn{margin-top:16px}
+.tn:before{content:"";position:absolute;left:79.5px;top:11px;bottom:-27px;border-left:1px solid var(--sep)}
+.tn:last-child:before{display:none}
+.tn .tm{font-size:12px;line-height:21px;color:var(--t2);text-align:right;white-space:nowrap}
+.tn .nd{position:relative;z-index:1;width:9px;height:9px;margin:6px auto 0;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.3)}
+.tn .th{line-height:21px;margin-bottom:2px}
+.tn .th b{font-weight:700;color:var(--t1)}
+.tn .th span{font-size:12px;color:var(--t2);margin-left:8px}
+/* 人生阶段：两栏。上面是全部阶段的条带图，点一行选中；下面是选中的阶段 */
+.dt.wide{display:flex;flex-direction:column}
+.dt.wide .gp{flex:none;margin-top:52px;max-height:52%;overflow:auto;padding:4px 24px 10px 24.5px;border-bottom:1px solid var(--sep)}
+.dt.wide .db{position:relative;top:auto;left:auto;right:auto;bottom:auto;flex:1;min-height:0;padding:18px 24px 56px 24.5px}
+.ns .dt.wide .tb{left:128px}
+.vh{min-width:0;margin:0 6px 0 12px}
+.vh .t{font-weight:700;line-height:15px;color:rgba(0,0,0,.7);white-space:nowrap}
+.vh .s{font-size:11px;line-height:14px;color:var(--t2);margin-top:1px;white-space:nowrap}
+.ga{position:relative;height:18px;margin-left:176px;font-size:12px;line-height:16px;color:var(--t2)}
+.ga span{position:absolute;top:0;white-space:nowrap;transform:translateX(-50%)}
+.ga span.l{transform:none}.ga span.r{transform:translateX(-100%)}
+.gr{display:grid;grid-template-columns:176px minmax(0,1fr);align-items:center;height:40px;margin:0 -10px;padding:0 10px;border-radius:10px;cursor:pointer}
+.gr.on{background:var(--sel)}
+.gn{min-width:0;padding-right:12px}
+.gn div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gn .s{font-size:12px;line-height:16px;color:var(--t2)}
+.gtr{position:relative;height:40px}
+.gtr i{position:absolute;top:0;bottom:0;border-left:1px solid var(--sep)}
+.gtr i.cut{border-left:1px dashed rgba(0,0,0,.22)}
+.gtr b{position:absolute;top:15px;height:10px;min-width:6px;border-radius:5px;background:rgba(0,0,0,.15)}
+/* 改之前、改之后：删掉的字加删除线，新加的字加粗 */
+.del{text-decoration:line-through;color:var(--t3)}
+.ins{font-weight:700;color:var(--t1)}
+.it .x .k2,.ev .k2{color:var(--t2);margin-right:6px}
+.ev+.ev{margin-top:2px}
+/* 操作前看后果：弹层里的预览 */
+.pv{width:300px;margin-bottom:10px;font-size:12px;line-height:16px;color:var(--body)}
+.pv .k{color:var(--t2);margin:6px 0 2px}
+.pv .k:first-child{margin-top:0}
+.pv .q{padding:6px 8px;border-radius:7px;background:#F4F4F6}
+.pv .q+.q{margin-top:4px}
+.pv .q .n{color:var(--t2)}
+.pv.sc{max-height:300px;overflow:auto}
+.menu.pp .btns{gap:8px}
+/* 空库：接入 Agent */
+.paths{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:12px}
+.paths .btn{height:32px;padding:0 18px;border-radius:16px}
+.say{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding:9px 12px;border-radius:9px;background:#F4F4F6;color:#000}
+.wait{display:flex;align-items:center;gap:8px;margin-top:14px;color:var(--t2)}
+.alert .kvs,.sheet .kvs{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;margin-top:10px;text-align:left;font-size:12px;line-height:16px;color:var(--body)}
+.alert .kvs .k,.sheet .kvs .k{color:var(--t2)}
+.cb .r{color:var(--t2);margin-left:4px}
+.cbs .cb{align-items:flex-start}.cbs .cb i{margin-top:1px;flex:none}
+.alert.w{width:320px;margin-left:-160px;background:#FCFCFC}
+.mdrop .live[data-go]{border-radius:6px}
+
+/* line items (scenes / entries / plain rows) */
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:18px;padding:4px 8px;margin:0 -8px;border-radius:7px}
+.it .tg{font-size:12px;color:var(--t2);white-space:nowrap;text-align:right;line-height:17px}
+.it .tg .lk{color:var(--t2)}
+.it.open{background:rgba(255,227,144,.55)}
+.it .x{grid-column:1/-1;display:grid;grid-template-columns:50px minmax(0,1fr);gap:3px 8px;margin:6px 0 3px;font-size:12px;line-height:16px;color:var(--body)}
+.it .dx{grid-column:1/-1;margin:3px 0 2px;font-size:12px;line-height:16px;color:var(--body)}
+.it .x .k{color:var(--t2)}
+.it .x .one .dot{margin-right:5px}
+.ents .it{border-bottom:1px solid var(--sep);border-radius:0;padding:7px 8px}
+.ents .it.open{border-radius:7px;border-bottom-color:transparent}
+.ents .it .r{display:flex;align-items:center;gap:8px}
+/* 联系人页顶上的要紧的日子：和左边的标签对齐，点了照常展开 */
+.kv .dts{margin:-7px 0 -4px}
+.kv .dts .it{border-bottom:0}
+.it .off{color:var(--t3)}
+/* 就地编辑（设计 6.6）：展开的那一条换成字段，下面是取消、保存 */
+.it.ed{display:block}
+.ed textarea,.ed input,.kv input.in{display:block;width:100%;box-sizing:border-box;font:inherit;color:var(--body);background:#fff;border:0;border-radius:6px;box-shadow:inset 0 0 0 1px #D9D9DB;padding:5px 8px;outline:none;resize:none;line-height:19px}
+.ed textarea:focus,.ed input:focus,.kv input.in:focus{box-shadow:inset 0 0 0 1px var(--ac),0 0 0 3px rgba(247,165,0,.18)}
+.ed .x{align-items:center}
+.ed .x input{padding:2px 8px;font-size:12px;line-height:17px}
+.ed .btns,.kv .btns{margin-top:8px}
+.kv .in{padding:2px 8px}
+.av{display:flex}
+.av i{font-style:normal;width:17px;height:17px;border-radius:50%;display:grid;place-items:center;font-size:9px;font-weight:600;color:rgba(0,0,0,.55);background:#E9E9EB;box-shadow:0 0 0 1.5px #fff;margin-left:-3px}
+.pin{display:inline-block;width:12px;height:12px;color:var(--ac);vertical-align:-1px;margin-right:4px}
+.pin svg{width:12px;height:12px}
+.kv{display:grid;grid-template-columns:72px minmax(0,1fr);gap:6px 10px;margin-top:14px}
+.kv .k{color:var(--t2)}
+.hr{height:1px;background:var(--sep);margin:22px 0 0}
+.rowl{display:grid;grid-template-columns:86px minmax(0,1fr) auto;column-gap:12px;padding:4px 8px;margin:0 -8px;border-radius:7px}
+.rowl .d{color:var(--t2)}
+.rowl .tg{font-size:12px;color:var(--t2);white-space:nowrap}
+.ph{color:var(--t2);padding:4px 8px;margin:0 -8px;border-radius:7px}
+.ph.open{background:rgba(255,227,144,.55)}
+.ph[data-open]{cursor:pointer}
+.ph .x{display:grid;grid-template-columns:44px minmax(0,1fr);gap:3px 8px;margin:6px 0 3px;font-size:12px;line-height:16px;color:var(--body)}
+.ph .x .k{color:var(--t2)}
+.foot{color:var(--t2);margin-top:22px}
+ul.ml{margin:0;padding:0;list-style:none}
+ul.ml li{position:relative;padding:2px 8px 2px 22px;margin:0 -8px;border-radius:7px}
+ul.ml li:before{content:"•";position:absolute;left:9px;color:var(--body)}
+ul.ml li.p:before{content:none}
+ul.ml li.p .pin{position:absolute;left:6px;top:4px}
+ul.ml li.open{background:rgba(255,227,144,.55)}
+ul.ml li .x{display:grid;grid-template-columns:44px minmax(0,1fr);gap:3px 8px;margin:6px 0 3px;font-size:12px;line-height:16px}
+ul.ml li .x .k{color:var(--t2)}
+.bk{padding:4px 8px;margin:0 -8px;border-radius:7px}
+.bk+.bk{margin-top:4px}
+.bk.open{background:rgba(255,227,144,.55)}
+.bk .x{display:grid;grid-template-columns:44px minmax(0,1fr);gap:3px 8px;margin:8px 0 3px;font-size:12px;line-height:16px}
+.bk .x .k{color:var(--t2)}
+.toggle{width:32px;height:19px;border-radius:10px;background:var(--ac);position:relative;flex:none}
+.toggle:after{content:"";position:absolute;right:2px;top:2px;width:15px;height:15px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.toggle.off{background:#E1E1E3}.toggle.off:after{right:auto;left:2px}
+.form{margin-top:14px;border-top:1px solid var(--sep)}
+.form .fr2{display:flex;justify-content:space-between;align-items:center;height:38px;border-bottom:1px solid var(--sep)}
+
+/* menu */
+.menu{position:absolute;z-index:20;min-width:196px;padding:5px;border-radius:11px;background:rgba(250,250,250,.96);box-shadow:0 0 0 .5px rgba(0,0,0,.18),0 10px 30px rgba(0,0,0,.18)}
+.menu .mi{display:flex;justify-content:space-between;align-items:center;gap:18px;height:24px;padding:0 10px;border-radius:6px;color:#000;white-space:nowrap}
+.menu .mi.on{background:var(--ac);color:#fff}
+.menu .mi .r{color:var(--t2)}
+.menu .mi.on .r{color:#fff}
+.menu .ms{height:1px;background:rgba(0,0,0,.1);margin:5px 10px}
+.menu .mh{font-size:11px;font-weight:600;color:var(--t2);padding:3px 10px 2px}
+.menu .mi.d{color:var(--t2)}
+
+/* sheet / alert */
+.dim{position:absolute;inset:0;z-index:30;background:rgba(0,0,0,.08)}
+.sheet{position:absolute;z-index:31;left:50%;top:84px;width:404px;margin-left:-202px;padding:20px 20px 16px;border-radius:20px;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.16),0 18px 50px rgba(0,0,0,.25)}
+.sheet .hd{display:flex;gap:12px;align-items:center}
+.sheet .hd .tt{font-weight:700}
+.sheet .hd .ss{color:var(--t2);font-size:12px;line-height:16px;margin-top:1px}
+.cb{display:flex;align-items:center;gap:8px;margin-top:9px}
+.cb i{width:15px;height:15px;border-radius:4px;display:grid;place-items:center;background:var(--ac);color:#fff}
+.cb i svg{width:11px;height:11px;stroke-width:3}
+.cbs{margin-top:16px}
+.sheet .tx{margin-top:16px;color:var(--body)}
+.btns{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+.btn{height:28px;min-width:76px;padding:0 14px;border-radius:14px;display:grid;place-items:center;background:#ECECEE;color:#000}
+.btn.pri{background:var(--ac);color:#fff;font-weight:600}
+.aic{width:40px;height:40px;flex:none}
+.sheet .tt2{font-weight:700;margin-bottom:12px}
+.fr3{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.fr3>span:first-child{color:var(--t2)}
+.ta{height:132px;padding:7px 10px;border-radius:8px;background:#fff;box-shadow:inset 0 0 0 1px #D9D9DB;color:var(--body);line-height:19px;overflow:hidden}
+.rb{display:flex;align-items:center;gap:8px;height:26px}
+.rb i{width:15px;height:15px;border-radius:50%;box-shadow:inset 0 0 0 1px #C9C9CC;background:#fff;position:relative}
+.rb.on i{background:var(--ac);box-shadow:none}
+.rb.on i:after{content:"";position:absolute;left:5px;top:5px;width:5px;height:5px;border-radius:50%;background:#fff}
+.rb span{color:var(--t2);margin-left:4px}
+.menu.pp{padding:10px;background:#FAFAFA}
+.menu.pp .btns{margin-top:10px}
+.alert{position:absolute;z-index:31;left:50%;top:132px;width:260px;margin-left:-130px;padding:20px 16px 16px;border-radius:20px;background:rgba(252,252,252,.98);text-align:center;box-shadow:0 0 0 .5px rgba(0,0,0,.16),0 18px 50px rgba(0,0,0,.25)}
+.alert .aic{width:56px;height:56px;margin:0 auto 12px}
+.alert .btns{justify-content:stretch;margin-top:18px}
+.alert .btn{flex:1}
+
+/* settings window */
+.swin{position:absolute;z-index:40;left:50%;top:116px;width:500px;margin-left:-250px;border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.25),0 22px 60px rgba(0,0,0,.3)}
+.swin .bar{position:relative;height:72px;border-bottom:1px solid var(--sep);display:flex;justify-content:center;align-items:flex-end;gap:4px;padding-bottom:7px;background:#F6F6F7}
+.swin .bar .tls{left:14px;top:14px}
+.swin .tab{width:64px;height:50px;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:rgba(0,0,0,.7)}
+.swin .tab svg{width:21px;height:21px;color:rgba(0,0,0,.6)}
+.swin .tab.on{background:rgba(0,0,0,.07);color:#000}
+.swin .tab.on svg{color:var(--ac)}
+.swin .bd{padding:6px 24px 22px}
+.fr{display:flex;justify-content:space-between;align-items:center;min-height:42px;border-bottom:1px solid var(--sep);gap:16px}
+.fr:last-child{border-bottom:0}
+.fr .v{color:var(--t2)}
+.pop{height:24px;padding:0 8px 0 10px;border-radius:6px;display:flex;align-items:center;gap:6px;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.18),0 1px 1.5px rgba(0,0,0,.08);color:#000}
+.pop svg{width:9px;height:9px;transform:rotate(90deg);color:var(--t2);stroke-width:2.4}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 12px}
+.chip{height:24px;padding:0 10px;border-radius:12px;display:grid;place-items:center;background:#F1F1F3;color:#000}
+.chip.add{color:var(--t2);background:#fff;box-shadow:inset 0 0 0 1px var(--sep)}
+.sgh{font-size:11px;font-weight:600;color:var(--t2);margin-top:14px}
+
+/* menu bar */
+.mbar{position:absolute;z-index:50;left:0;right:0;top:0;height:30px;display:flex;align-items:center;gap:20px;padding:0 14px 0 18px;color:#fff;font-size:13px;text-shadow:0 0 4px rgba(0,0,0,.2)}
+.mbar b{font-weight:700}
+.mbar .sp{flex:1}
+.mbar .st{display:flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:6px}
+.mbar .st.on{background:rgba(255,255,255,.22)}
+.mbar .st.pz svg{opacity:.45}
+.gl.pz{color:#F7A500}
+.mbar svg{width:17px;height:17px}
+.mdrop{position:absolute;z-index:51;top:34px;width:300px;padding:5px;border-radius:12px;background:rgba(246,246,248,.97);color:#000;box-shadow:0 0 0 .5px rgba(0,0,0,.2),0 12px 34px rgba(0,0,0,.3)}
+.mdrop .mi{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:24px;padding:3px 10px;border-radius:6px}
+.mdrop .mi .r{color:var(--t2);white-space:nowrap}
+.mdrop .mi .l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mdrop .ms{height:1px;background:rgba(0,0,0,.1);margin:5px 10px}
+.mdrop .mh{font-size:11px;font-weight:600;color:var(--t2);padding:4px 10px 2px}
+.mdrop .live{display:flex;align-items:center;gap:8px;padding:4px 10px 5px}
+.mdrop .live .dot{margin:0}
+</style>
+</head>
+<body>
+<div id="desk"></div>
+<script>
+/* ========= 工具 ========= */
+const pad=n=>String(n).padStart(2,'0');
+function P(s){const[d,t='00:00']=s.split(' ');const[y,m,dd=1]=d.split('-').map(Number);const[h,mi]=t.split(':').map(Number);return new Date(y,m-1,dd,h,mi)}
+const NOW=P('2026-12-15 16:05');
+const WK='日一二三四五六';
+const dk=dt=>`${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())}`;
+const dd=(a,b)=>Math.round((new Date(b.getFullYear(),b.getMonth(),b.getDate())-new Date(a.getFullYear(),a.getMonth(),a.getDate()))/864e5);
+const ap=h=>h<6?'凌晨':h<12?'上午':h<13?'中午':h<18?'下午':'晚上';
+const hm=dt=>`${ap(dt.getHours())} ${dt.getHours()%12||12}:${pad(dt.getMinutes())}`;
+const md=dt=>`${dt.getMonth()+1}月${dt.getDate()}日`;
+const mdw=dt=>`${md(dt)} 星期${WK[dt.getDay()]}`;
+function rel(dt){const d=dd(dt,NOW);return d===0?'今天':d===1?'昨天':d<7?'星期'+WK[dt.getDay()]:md(dt)}
+function relT(dt){const d=dd(dt,NOW);return d===0?hm(dt):rel(dt)}
+function full(dt){const d=dd(dt,NOW);return (d===0?'今天':d===1?'昨天':md(dt))+' '+hm(dt)}
+function grp(dt){const d=dd(dt,NOW);return d===0?'今天':d===1?'昨天':d<7?'过去 7 天':d<30?'过去 30 天':`${dt.getMonth()+1} 月`}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uniq=a=>[...new Set(a)];
+
+/* ========= 图标 ========= */
+const I={
+book:'<path d="M12 6.6C10 5.1 7 4.7 3.6 5.3v12.9c3.4-.6 6.4-.2 8.4 1.3m0-12.9c2-1.5 5-1.9 8.4-1.3v12.9c-3.4-.6-6.4-.2-8.4 1.3m0-12.9v12.9"/>',
+flag:'<path d="M5.6 20.6V4.4m0 0h11.6l-2.6 4.3 2.6 4.3H5.6"/>',
+people:'<circle cx="9" cy="8.6" r="3.2"/><path d="M3.2 19.4c.4-3.3 2.8-5.1 5.8-5.1s5.4 1.8 5.8 5.1"/><path d="M15.3 5.6a3 3 0 1 1 1.3 5.7M17.1 14.4c2.3.4 3.8 2.2 4.1 5"/>',
+card:'<rect x="3" y="5" width="18" height="14" rx="2.6"/><circle cx="9" cy="10.6" r="2"/><path d="M5.9 16.1c.5-1.6 1.7-2.5 3.1-2.5s2.6.9 3.1 2.5M14.6 10.1h3.8M14.6 13.4h2.8"/>',
+doc:'<path d="M14 3.6H7.6a2 2 0 0 0-2 2v12.8a2 2 0 0 0 2 2h8.8a2 2 0 0 0 2-2V8z"/><path d="M14 3.6V8h4.4M9 12.2h6M9 15.6h4.4"/>',
+tray:'<path d="M3.6 13.4l2.1-6.9A2 2 0 0 1 7.6 5h8.8a2 2 0 0 1 1.9 1.5l2.1 6.9V18a2 2 0 0 1-2 2H5.6a2 2 0 0 1-2-2z"/><path d="M3.6 13.4h4.8l1.2 2.2h4.8l1.2-2.2h4.8"/>',
+clock:'<path d="M4.3 12a7.7 7.7 0 1 0 2.3-5.5"/><path d="M4.1 4.6v3.8h3.8M12 8.1v4.2l2.8 1.8"/>',
+eye:'<path d="M2.6 12S6 5.9 12 5.9 21.4 12 21.4 12 18 18.1 12 18.1 2.6 12 2.6 12z"/><circle cx="12" cy="12" r="2.9"/>',
+plug:'<path d="M9 3.6v4.4M15 3.6v4.4M6.6 8h10.8v2.6a5.4 5.4 0 0 1-10.8 0zM12 16v4.4"/>',
+pause:'<path d="M9.2 6.6v10.8M14.8 6.6v10.8" stroke-width="2"/>',
+play:'<path d="M8.4 6.1v11.8l9.4-5.9z"/>',
+side:'<rect x="3" y="5" width="18" height="14" rx="2.6"/><path d="M9.4 5v14M5.7 8.6h1.5M5.7 11.2h1.5"/>',
+compose:'<path d="M11 4.6H6.6a2 2 0 0 0-2 2v10.8a2 2 0 0 0 2 2h10.8a2 2 0 0 0 2-2V13"/><path d="M17.6 3.9a1.9 1.9 0 0 1 2.7 2.7l-8.1 8.1-3.2.8.8-3.2z"/>',
+more:'<circle cx="6" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.35" fill="currentColor" stroke="none"/>',
+search:'<circle cx="10.5" cy="10.5" r="6.1"/><path d="M15.1 15.1 19.9 19.9"/>',
+pencil:'<path d="M15.6 4.8a2 2 0 0 1 2.9 2.9L8.3 17.9l-3.9.9.9-3.9z"/>',
+trash:'<path d="M4.6 6.6h14.8M9.6 6.6V4.9h4.8v1.7M6.6 6.6l.8 12a1.6 1.6 0 0 0 1.6 1.5h6a1.6 1.6 0 0 0 1.6-1.5l.8-12M10.2 10.2v6.2M13.8 10.2v6.2"/>',
+pin:'<path d="M9 3.6h6l-.9 5.5 3 2.9v1.5H6.9V12l3-2.9zM12 13.5v7" fill="currentColor"/>',
+chev:'<path d="m9 6 6 6-6 6"/>',
+back:'<path d="m15 6-6 6 6 6"/>',
+check:'<path d="m5 12.6 4.4 4.4L19 7.4"/>',
+gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>',
+rec:'<circle cx="12" cy="12" r="8.4"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/>',
+disk:'<ellipse cx="12" cy="6.6" rx="7.4" ry="2.8"/><path d="M4.6 6.6v10.8c0 1.5 3.3 2.8 7.4 2.8s7.4-1.3 7.4-2.8V6.6M4.6 12c0 1.5 3.3 2.8 7.4 2.8s7.4-1.3 7.4-2.8"/>',
+wifi:'<path d="M3.4 9.6a12.4 12.4 0 0 1 17.2 0M6.4 12.7a8 8 0 0 1 11.2 0M9.4 15.8a3.6 3.6 0 0 1 5.2 0"/><circle cx="12" cy="18.8" r="1.1" fill="currentColor" stroke="none"/>',
+};
+const ic=(n,c='')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"${c?` class="${c}"`:''}>${I[n]}</svg>`;
+const BIRD='<svg viewBox="0 0 24 24"><path fill="currentColor" d="M1.4 9.5 7.7 9.6C8.5 8.1 10 7.5 11.4 8c1.4.5 2.1 1.8 3.3 2.6L22.5 3.8c-1 4.4-3.3 7.6-5.6 9.1.9 1.5 1.9 3.8 2.9 7.2-2.2-1.6-4.2-2.8-6.2-3.5-2.5-.7-4.3-2.3-4.9-4.5-.2-.8-.5-1.5-.9-2zM10.6 9.9a.7.7 0 1 0 0-1.4.7.7 0 0 0 0 1.4z" fill-rule="evenodd"/></svg>';
+const APPICON=`<svg viewBox="0 0 64 64" class="aic"><defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#F1F1F3"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="14" fill="url(#ag)" stroke="rgba(0,0,0,.12)"/><g transform="translate(12 12) scale(1.67)" color="#F7A500">${BIRD.replace(/<\/?svg[^>]*>/g,'')}</g></svg>`;
+const pinI=`<span class="pin">${ic('pin')}</span>`;
+
+/* ========= 数据（全部虚构，人物取自设计文档附录 D） ========= */
+const AG={codex:{n:'Codex',i:'C',prog:'/opt/homebrew/bin/codex',ok:'2026-11-02 20:35'},
+ ds:{n:'DeepSeek Harness',i:'D',prog:'/Applications/DeepSeek Harness.app',ok:'2026-11-05 12:05'},
+ cursor:{n:'Cursor',i:'Cu',prog:'/Applications/Cursor.app',req:'2026-12-15 15:40'},
+ trae:{n:'Trae',i:'T',prog:'/Applications/Trae.app',req:'2026-12-15 11:20',no:'2026-12-15 11:21'},
+ you:{n:'你',i:'你'},app:{n:'App'}};
+
+const SS=[
+{at:'2026-11-02 20:40',a:'codex',ti:'接入记忆库',m:'up',sc:[
+ {k:'s_conc',t:'用户要求回答先给结论，再给理由。',kind:'要求',sc:'一贯',j:'用户明说了回答顺序的长期要求。',to:['p_concl']},
+ {k:'s_zh',t:'用户要求以后都用中文回复。',kind:'要求',sc:'一贯',j:'用户明说了回复语言的长期要求。',to:['p_zh']}]},
+{at:'2026-11-02 20:45',a:'codex',ti:'从 ChatGPT 导入',imp:'ChatGPT',m:'up',rej:[['有一些焦虑倾向','涉及健康'],['MBTI 是 ENTP','贴标签']],sc:[
+ {k:'s_import',t:'从 ChatGPT 的记忆列表导入。',kind:'导入',j:'用户把 ChatGPT 的记忆列表交给 Codex 导入，每行记成一条画像条目，时间不明。',to:['p_name','p_lang','p_born','p_home','p_vscode','p_obsidian']}]},
+{at:'2026-11-03 10:15',a:'codex',ti:'搭开发环境',m:'up',sc:[
+ {k:'s_plan',t:'用户要求 Codex 写代码前先说明打算怎么改，等用户确认再动手。',kind:'要求',sc:'一贯',j:'用户明说了改代码前要先对齐做法。',to:['p_plan']},
+ {k:'s_backend',t:'用户说自己以前做过五年后端开发，熟悉 Python 和 SQL。',kind:'讲述',j:'用户讲了过去的工作经历和会的技术。',to:['p_backend','p_pysql']},
+ {k:'s_release',t:'用户说打算 2027 年 3 月底前发布第一版。',kind:'讲述',j:'用户给自己定了发布时间。',to:['p_release']}]},
+{at:'2026-11-05 12:10',a:'ds',ti:'订午饭',m:'up',sc:[
+ {k:'s_taste',t:'用户说自己不吃香菜，口味要清淡、少辣。',kind:'喜好',sc:'一贯',j:'用户明说了忌口和口味。',to:['p_cilantro','p_light','p_spicy']},
+ {k:'s_jp1',t:'DeepSeek Harness 推荐了几家，用户选了一家日料。',kind:'决定',sc:'这一次',by:'用户自己定',j:'这一次午饭选了日料。',to:['p_jp']}]},
+{at:'2026-11-05 16:00',a:'ds',ti:'预约体检',m:'up',sc:[
+ {k:'s_peni',t:'用户预约体检时说自己对青霉素过敏。',kind:'讲述',j:'用户讲了自己的过敏情况。',to:['p_peni']}]},
+{at:'2026-11-09 11:00',a:'codex',ti:'做设置页',m:'up',sc:[
+ {k:'s_color1',t:'Codex 给了三套配色，用户选了白底灰字、按钮用蓝色的那套。',kind:'决定',sc:'这一次',by:'用户自己定',j:'这一次配色选了白、灰、蓝。',to:['p_color']},
+ {k:'s_links',t:'用户要求每次回复后附上参考链接。',kind:'要求',sc:'一贯',j:'用户明说了回复要带参考链接。',to:['p_links']}]},
+{at:'2026-11-09 19:40',a:'codex',ti:'回陈默的消息',m:'up',sc:[
+ {k:'s_chenmo',t:'用户让 Codex 帮忙回大学室友陈默的消息，说他在字节做推荐算法。',kind:'讲述',ppl:['陈默'],j:'用户讲了陈默的工作。',to:['p_chenmo']}]},
+{at:'2026-11-12 08:40',a:'ds',ti:'订去上海的高铁',m:'up',sc:[
+ {k:'s_mail1',t:'用户在 9 点前让 DeepSeek Harness 汇总完了要回复的邮件。',kind:'其他',j:'这一次在 9 点前处理完了邮件。',to:['p_mail']},
+ {k:'s_win1',t:'DeepSeek Harness 订 11 月 13 日去上海的高铁，用户选了靠窗的座位。',kind:'决定',sc:'这一次',by:'用户自己定',j:'这一次订座选了靠窗。',to:['p_window']},
+ {k:'s_ame',t:'用户让 DeepSeek Harness 顺路买咖啡，说自己只喝美式。',kind:'喜好',sc:'一贯',j:'用户明说了喝咖啡的偏好。',to:['p_americano']}]},
+{at:'2026-11-16 21:10',a:'ds',ti:'搬家后的安排',m:'up',sc:[
+ {k:'s_move',t:'用户和小林搬到了杭州，打算长住。',kind:'讲述',ppl:['小林'],j:'用户开始了一段新的生活阶段。',st:['J5']},
+ {k:'s_peanut',t:'用户说小林对花生过敏，以后订餐要避开。',kind:'讲述',ppl:['小林'],j:'用户讲了小林的过敏情况。',to:['p_lin_peanut']}]},
+{at:'2026-11-18 14:00',a:'codex',ti:'设计 App 图标',m:'up',sc:[
+ {k:'s_icon',t:'Codex 先只给了一版图标，用户让它再出几版并说明各自的取舍，最后选了白底浅灰线条的一版。',kind:'决定',sc:'这一次',by:'用户自己定',j:'这一次做决定前，要先看到几种做法和取舍。',to:['p_options','p_askmore','p_color']},
+ {k:'s_simple',t:'用户说自己一向喜欢简约的东西。',kind:'喜好',sc:'一贯',j:'用户明说了审美偏好。',to:['p_simple']}]},
+{at:'2026-11-19 10:30',a:'codex',ti:'选存储方案',m:'up',sc:[
+ {k:'s_store',t:'选存储方案前，用户让 Codex 把几种做法的利弊都摆出来，看完后自己定了一种。',kind:'决定',sc:'这一次',by:'用户自己定',j:'这一次做决定前，先看了几种做法的利弊。',to:['p_options','p_table']},
+ {k:'s_tradeoff',t:'用户要求以后推荐东西时说明取舍，不要只给一个答案。',kind:'要求',sc:'一贯',j:'用户明说了推荐要带取舍。',to:['p_tradeoff']}]},
+{at:'2026-11-20 09:00',a:'ds',ti:'去上海出差',m:'up',sc:[
+ {k:'s_hotel',t:'用户说自己住酒店一般要安静的高楼层。',kind:'喜好',sc:'一贯',j:'用户明说了住酒店的偏好。',to:['p_hotel']},
+ {k:'s_win2',t:'DeepSeek Harness 订回杭州的高铁，用户选了靠窗的座位。',kind:'决定',sc:'这一次',by:'用户自己定',j:'这一次订座选了靠窗。',to:['p_window']},
+ {k:'s_punct',t:'用户说自己最看重守时，和人约好的时间一般不改。',kind:'讲述',sc:'一贯',j:'用户明说了自己看重什么。',to:['p_punct']}]},
+{at:'2026-11-21 15:00',a:'codex',ti:'周末安排',m:'up',sc:[
+ {k:'s_expo',t:'用户说自己每周六都和小林去看展。',kind:'讲述',sc:'一贯',ppl:['小林'],j:'用户明说了每周六的固定安排。',to:['p_expo']},
+ {k:'s_mom',t:'用户说妈妈的生日是 3 月 8 日，她不喜欢视频通话，打电话更好。',kind:'讲述',ppl:['妈妈'],j:'用户讲了妈妈的生日和联系习惯。',to:['p_mom_bday','p_mom_call']}]},
+{at:'2026-11-24 08:55',a:'ds',ti:'过一遍邮件',m:'none',sc:[
+ {k:'s_mail2',t:'用户在 9 点前让 DeepSeek Harness 把邮件过了一遍，只挑出要回复的。',kind:'其他',j:'这一次在 9 点前处理完了邮件。',to:['p_mail']}]},
+{at:'2026-11-24 12:15',a:'ds',ti:'订午饭',m:'none',sc:[
+ {k:'s_jp2',t:'用户让 DeepSeek Harness 订午饭，选了一家日料。',kind:'决定',sc:'这一次',by:'用户自己定',j:'这一次午饭选了日料。',to:['p_jp']}]},
+{at:'2026-11-24 16:30',a:'codex',ti:'定登录方式',m:'up',sc:[
+ {k:'s_login',t:'Codex 只给了一种登录方式，用户问它还有什么别的选择，比较后自己定了一种。',kind:'决定',sc:'这一次',by:'用户自己定',j:'这一次只有一个方案时，追问了别的选择。',to:['p_options','p_askmore']}]},
+{at:'2026-11-26 11:20',a:'codex',ti:'做官网首页',m:'up',sc:[
+ {k:'s_home',t:'Codex 做的首页用了渐变色，用户先问它为什么这样设计，然后改成了白底和蓝色按钮。',kind:'修改',sc:'这一次',j:'这一次先问了设计理由，再改了配色。',to:['p_color','p_why']}]},
+{at:'2026-11-27 09:30',a:'ds',ti:'写周报',m:'none',sc:[
+ {k:'s_wk1',t:'DeepSeek Harness 起草的周报开头有一句问候，用户删掉后才发给周舟。',kind:'修改',sc:'这一次',ppl:['周舟'],j:'这一次周报删掉了开头的问候。',to:['p_weekly']}]},
+{at:'2026-11-28 17:00',a:'ds',ti:'看展回来',m:'up',sc:[
+ {k:'s_jpexpo',t:'用户和小林去看了一个日本设计展。',kind:'讲述',ppl:['小林'],j:'用户讲了和小林的周末经历。'},
+ {k:'s_japan',t:'用户说想在 2027 年春天和小林去日本旅行，5 月底前成行。',kind:'讲述',ppl:['小林'],j:'用户讲了一个旅行计划。',to:['p_japan']}]},
+{at:'2026-11-30 16:20',a:'codex',ti:'给老王写汇报',m:'up',sc:[
+ {k:'s_wang',t:'用户让 Codex 起草给前同事老王的进展汇报，说给他汇报要附上数据。',kind:'讲述',ppl:['老王'],j:'用户讲了和老王打交道的方式。',to:['p_wang']}]},
+{at:'2026-11-30 22:10',a:'codex',ti:'改接口文档',m:'up',sc:[
+ {k:'s_late',t:'用户说晚上 11 点后不安排工作，让 Codex 停在这里。',kind:'讲述',sc:'一贯',j:'用户明说了晚上的作息安排。',to:['p_late']}]},
+{at:'2026-12-01 08:45',a:'ds',ti:'过一遍邮件',m:'up',sc:[
+ {k:'s_mail3',t:'用户在 9 点前处理完邮件，让 DeepSeek Harness 只列出要回复的几封。',kind:'其他',j:'这一次在 9 点前处理完了邮件。',to:['p_mail']}]},
+{at:'2026-12-01 14:20',a:'ds',ti:'选支付服务',m:'none',sc:[
+ {k:'s_pay',t:'接支付前，用户让 DeepSeek Harness 把几家服务的费用和限制列成对比，看完自己选了一家。',kind:'决定',sc:'这一次',by:'用户自己定',j:'这一次做决定前，先看了几家的对比。',to:['p_options','p_table']}]},
+{at:'2026-12-02 09:40',a:'ds',ti:'订去南京的高铁',m:'up',sc:[
+ {k:'s_win3',t:'DeepSeek Harness 订去南京的高铁，用户选了靠窗的座位。',kind:'决定',sc:'这一次',by:'用户自己定',j:'这一次订座选了靠窗。',to:['p_window']},
+ {k:'s_zhou',t:'用户说自己和产品搭档周舟每周三下午固定开会。',kind:'讲述',ppl:['周舟'],j:'用户讲了和周舟的固定安排。',to:['p_zhou']}]},
+{at:'2026-12-03 10:00',a:'codex',ti:'写项目周报',m:'none',sc:[
+ {k:'s_wk2',t:'Codex 写的周报开头先感谢了大家，用户删掉这段，直接从进展写起。',kind:'修改',sc:'这一次',j:'这一次周报删掉了开头的感谢。',to:['p_weekly']}]},
+{at:'2026-12-03 15:10',a:'codex',ti:'起草给投资人的邮件',m:'none',sc:[
+ {k:'s_why2',t:'用户让 Codex 改稿前先说清为什么这样写，再看具体段落。',kind:'其他',j:'这一次先问了写法的理由。',to:['p_why']},
+ {k:'s_concl1',t:'用户让 Codex 把邮件的结论提到第一段，解释放到后面。',kind:'修改',sc:'这一次',j:'这一次要求结论放在最前面。',to:['p_conclfirst']}]},
+{at:'2026-12-04 11:30',a:'codex',ti:'做演示文稿',m:'up',sc:[
+ {k:'s_color4',t:'Codex 推荐了白、灰、蓝的配色，用户直接用了。',kind:'决定',sc:'这一次',by:'采纳了 Agent 的建议',j:'这一次采纳了 Codex 推荐的配色。',to:['p_color']},
+ {k:'s_md',t:'用户要求交付的文档用 Markdown，不要 Word。',kind:'要求',sc:'一贯',j:'用户明说了交付文档的格式。',to:['p_md']}]},
+{at:'2026-12-05 21:00',a:'you',ti:'在 App 里写',m:'none',sc:[
+ {k:'s_cat',t:'你在 App 里写：养了一只猫，叫团子',kind:'你写的',j:'你在画像里新建的条目，App 同时记下这条来源。',to:['p_cat']}]},
+{at:'2026-12-08 09:20',a:'ds',ti:'安排本周日程',m:'up',sc:[
+ {k:'s_noopen',t:'用户说以后不要开场白，直接说事。',kind:'要求',sc:'一贯',j:'用户明说了回复不要开场白。',to:['p_noopen']},
+ {k:'s_mail4',t:'用户在 9 点前看完邮件，让 DeepSeek Harness 把会议邀请都放到下午。',kind:'其他',j:'这一次在 9 点前处理完了邮件。',to:['p_mail']},
+ {k:'s_review',t:'用户说 12 月 28 日前要把年度复盘初稿交给周舟。',kind:'讲述',ppl:['周舟'],j:'用户讲了一件要交的事和截止日期。',to:['p_review']}]},
+{at:'2026-12-08 12:05',a:'ds',ti:'订午饭',m:'up',sc:[
+ {k:'s_jp3',t:'用户让 DeepSeek Harness 订午饭，选了一家日料。',kind:'决定',sc:'这一次',by:'用户自己定',j:'这一次午饭选了日料。',to:['p_jp']}]},
+{at:'2026-12-08 15:40',a:'codex',ti:'定同步方案',m:'up',sc:[
+ {k:'s_sync',t:'Codex 只给了一种同步方案，用户让它补上另外两种和各自的取舍，再自己定。',kind:'决定',sc:'这一次',by:'用户自己定',j:'这一次只有一个方案时，要了别的选择。',to:['p_options','p_askmore','p_table']}]},
+{at:'2026-12-09 08:50',a:'ds',ti:'过一遍邮件',m:'up',sc:[
+ {k:'s_latte',t:'用户说以后咖啡都换成拿铁，不再喝美式。',kind:'喜好',sc:'一贯',j:'用户明说了喝咖啡的偏好变了。',to:['p_latte']},
+ {k:'s_mail5',t:'用户在 9 点前处理完邮件，让 DeepSeek Harness 只汇总要回复的。',kind:'其他',j:'这一次在 9 点前处理完了邮件。',to:['p_mail']}]},
+{at:'2026-12-09 15:00',a:'codex',ti:'周会前对齐',m:'none',sc:[
+ {k:'s_concl2',t:'用户让 Codex 把周会材料的结论放在最前面，长篇解释放到最后。',kind:'修改',sc:'这一次',j:'这一次要求结论放在最前面。',to:['p_conclfirst']}]},
+{at:'2026-12-10 20:40',a:'codex',ti:'选吉他课',m:'up',sc:[
+ {k:'s_guitar',t:'用户说自己 2026 年 10 月开始学吉他，想找周末的课。',kind:'讲述',j:'用户讲了在学的东西。',to:['p_guitar']},
+ {k:'s_guitar2',t:'Codex 推荐了两家琴行，用户选了离家近、能试听的那家。',kind:'决定',sc:'这一次',by:'用户自己定',j:'这一次选了离家近、能试听的。'}]},
+{at:'2026-12-11 10:20',a:'ds',ti:'准备给投资人的材料',m:'pend',sc:[
+ {k:'s_why3',t:'DeepSeek Harness 给了一版材料目录，用户没有直接改，先问它为什么这样排。',kind:'其他',j:'这一次先问了排法的理由。',to:['p_why']}]},
+{at:'2026-12-13 16:10',a:'codex',ti:'挑小林的生日礼物',m:'up',sc:[
+ {k:'s_gift',t:'用户让 Codex 帮小林挑生日礼物，说她的生日是 12 月 24 日，喜欢简约的设计。',kind:'讲述',ppl:['小林'],j:'用户讲了小林的生日和喜好。',to:['p_lin_bday','p_lin_simple']},
+ {k:'s_lamp',t:'Codex 列了三样，用户选了一盏白色台灯。',kind:'决定',sc:'这一次',by:'用户自己定',j:'这一次礼物选了白色台灯。'},
+ {k:'s_book',t:'用户说答应 12 月 20 日前把借的摄影集还给陈默。',kind:'讲述',ppl:['陈默'],j:'用户讲了一个对陈默的承诺。',to:['p_book']}]},
+{at:'2026-12-14 09:05',a:'ds',ti:'写本周周报',m:'up',sc:[
+ {k:'s_wk3',t:'DeepSeek Harness 起草的周报开头有两句寒暄，用户删掉后直接从进展写起。',kind:'修改',sc:'这一次',j:'这一次周报删掉了开头的寒暄。',to:['p_weekly']},
+ {k:'s_concl3',t:'用户让 DeepSeek Harness 把每段的结论放在第一句。',kind:'修改',sc:'这一次',j:'这一次要求结论放在最前面。',to:['p_conclfirst']}]},
+{at:'2026-12-14 14:30',a:'codex',ti:'整理接口说明',m:'none',sc:[
+ {k:'s_md2',t:'用户让 Codex 把接口说明写成 Markdown 交付。',kind:'要求',sc:'一贯',j:'用户明说了交付文档的格式。',to:['p_md']},
+ {k:'s_sleep',t:'用户说交付前睡得不好，因为担心赶不上 12 月 18 日的演示。',kind:'讲述',j:'用户讲了这次交付带来的压力。'}]},
+{at:'2026-12-15 09:12',a:'codex',ti:'改记忆接口的数据表',m:'up',sc:[
+ {k:'s_table',t:'Codex 只给了一种数据表设计，用户让它先列出几种做法和各自的取舍，看完后自己定了一种。',kind:'决定',sc:'这一次',by:'用户自己定',j:'这一次做决定前，要先看到几种做法的取舍。',to:['p_options','p_askmore']},
+ {k:'s_test',t:'用户要求以后提交前先跑一遍测试，再说结果。',kind:'要求',sc:'一贯',j:'用户明说了交付前要先测试。',to:['p_test']}]},
+{at:'2026-12-15 10:40',a:'ds',ti:'回复周舟的消息',m:'up',sc:[
+ {k:'s_sh',t:'用户说 12 月 17 日要去上海见投资人。',kind:'讲述',j:'用户讲了一个近期安排。',to:['p_sh']},
+ {k:'s_reply',t:'DeepSeek Harness 起草的回复先写了一大段背景，用户删到只剩结论和请周舟做的事才发出。',kind:'修改',sc:'这一次',ppl:['周舟'],j:'这一次回复只留下了结论和要对方做的事。'}]},
+{at:'2026-12-15 11:30',a:'ds',ti:'订去上海的高铁',m:'none',sc:[
+ {k:'s_aisle',t:'DeepSeek Harness 订 12 月 17 日去上海的高铁，用户选了靠过道的座位，说下车方便。',kind:'决定',sc:'这一次',by:'用户自己定',j:'这一次订座选了靠过道，理由是下车方便。',ct:['p_window']}]},
+{at:'2026-12-15 15:20',a:'codex',ti:'和小林订餐厅',m:'none',sc:[
+ {k:'s_rest',t:'用户让 Codex 订 12 月 19 日和小林吃饭的餐厅，提醒小林对花生过敏。',kind:'讲述',ppl:['小林'],j:'用户讲了订餐时要避开的东西。',to:['p_lin_peanut']},
+ {k:'s_rest2',t:'Codex 推荐了三家，用户选了离家最近的一家。',kind:'决定',sc:'这一次',by:'用户自己定',j:'这一次选了离家近的餐厅。'}]},
+];
+
+const EN=[
+ {k:'p_name',part:'基本信息',t:'称呼“阿川”',src:['s_import'],by:'codex',at:'2026-11-02 20:45'},
+ {k:'p_lang',part:'基本信息',t:'常用语言中文',src:['s_import'],by:'codex',at:'2026-11-02 20:45'},
+ {k:'p_born',part:'基本信息',t:'出生于 1991 年',src:['s_import'],by:'codex',at:'2026-11-02 20:45'},
+ {k:'p_home',part:'基本信息',t:'家乡成都',src:['s_import'],by:'codex',at:'2026-11-02 20:45'},
+ {k:'p_vscode',part:'偏好',t:'用 VS Code 写代码',src:['s_import'],by:'codex',at:'2026-11-02 20:45'},
+ {k:'p_obsidian',part:'偏好',t:'笔记放在 Obsidian',src:['s_import'],by:'codex',at:'2026-11-02 20:45'},
+ {k:'p_concl',part:'对 Agent 的要求',t:'回答先给结论，再给理由',src:['s_conc'],by:'codex',at:'2026-11-02 20:41',pin:1},
+ {k:'p_zh',part:'对 Agent 的要求',t:'用中文回复',src:['s_zh'],by:'codex',at:'2026-11-02 20:41',pin:1},
+ {k:'p_plan',part:'对 Agent 的要求',t:'写代码前先说明打算怎么改，等确认再动手',src:['s_plan'],by:'codex',at:'2026-11-03 10:17',pin:1},
+ {k:'p_backend',part:'兴趣与专长',t:'以前做过五年后端开发',src:['s_backend'],by:'codex',at:'2026-11-03 10:17'},
+ {k:'p_pysql',part:'兴趣与专长',t:'熟悉 Python 和 SQL',src:['s_backend'],by:'codex',at:'2026-11-03 10:17'},
+ {k:'p_release',part:'目标与计划',t:'2027 年 3 月底前发布第一版',src:['s_release'],by:'codex',at:'2026-11-03 10:17',exp:'2027-03-31'},
+ {k:'p_cilantro',part:'偏好',t:'不吃香菜',src:['s_taste'],by:'ds',at:'2026-11-05 12:12'},
+ {k:'p_light',part:'偏好',t:'饮食清淡',src:['s_taste'],by:'ds',at:'2026-11-05 12:12'},
+ {k:'p_spicy',part:'偏好',t:'口味少辣',src:['s_taste'],by:'ds',at:'2026-11-05 12:12'},
+ {k:'p_peni',part:'基本信息',t:'对青霉素过敏',src:['s_peni'],by:'ds',at:'2026-11-05 16:02'},
+ {k:'p_links',part:'对 Agent 的要求',t:'每次回复后附上参考链接',src:['s_links'],by:'codex',at:'2026-11-09 11:03',st:'off',stAt:'2026-12-03 18:00'},
+ {k:'p_chenmo',person:'陈默',t:'在字节做推荐算法',src:['s_chenmo'],by:'codex',at:'2026-11-09 19:42'},
+ {k:'p_americano',part:'偏好',t:'咖啡只喝美式',src:['s_ame'],by:'ds',at:'2026-11-12 08:43',st:'old',stAt:'2026-12-09 08:52'},
+ {k:'p_lin_peanut',person:'小林',t:'对花生过敏',src:['s_peanut','s_rest'],by:'ds',at:'2026-11-16 21:12'},
+ {k:'p_simple',part:'偏好',t:'审美偏好简约',src:['s_simple'],by:'codex',at:'2026-11-18 14:03'},
+ {k:'p_tradeoff',part:'对 Agent 的要求',t:'推荐东西时说明取舍，不要只给一个答案',src:['s_tradeoff'],by:'codex',at:'2026-11-19 10:33'},
+ {k:'p_hotel',part:'偏好',t:'住酒店偏好安静的高楼层',src:['s_hotel'],by:'ds',at:'2026-11-20 09:03'},
+ {k:'p_punct',part:'价值观',t:'看重守时，和人约好的时间一般不改',src:['s_punct'],by:'ds',at:'2026-11-20 09:03'},
+ {k:'p_expo',part:'习惯',t:'每周六和小林去看展',src:['s_expo'],by:'codex',at:'2026-11-21 15:03',ppl:['小林']},
+ {k:'p_mom_bday',person:'妈妈',t:'生日 3 月 8 日',date:'3月8日',src:['s_mom'],by:'codex',at:'2026-11-21 15:03'},
+ {k:'p_mom_call',person:'妈妈',t:'不喜欢视频通话，打电话更好',src:['s_mom'],by:'codex',at:'2026-11-21 15:03'},
+ {k:'p_options',part:'处事方式',t:'做重要决定前，要先看到几种做法和各自的取舍，再自己定',basis:'推断',src:['s_icon','s_store','s_login','s_pay','s_sync','s_table'],by:'codex',at:'2026-11-24 16:33'},
+ {k:'p_color',part:'偏好',t:'做界面和文稿时，配色多选白、灰、蓝',basis:'推断',src:['s_color1','s_icon','s_home','s_color4'],by:'codex',at:'2026-11-26 11:23'},
+ {k:'p_japan',part:'目标与计划',t:'2027 年春天和小林去日本旅行',src:['s_japan'],by:'ds',at:'2026-11-28 17:03',exp:'2027-05-31',ppl:['小林']},
+ {k:'p_wang',person:'老王',t:'给他汇报要附上数据',src:['s_wang'],by:'codex',at:'2026-11-30 16:23'},
+ {k:'p_late',part:'习惯',t:'晚上 11 点后不安排工作',src:['s_late'],by:'codex',at:'2026-11-30 22:12'},
+ {k:'p_mail',part:'习惯',t:'工作日早上 9 点前处理完邮件',basis:'推断',src:['s_mail1','s_mail2','s_mail3','s_mail4','s_mail5'],by:'ds',at:'2026-12-01 08:47'},
+ {k:'p_window',part:'偏好',t:'订高铁时喜欢靠窗的座位',basis:'推断',src:['s_win1','s_win2','s_win3'],by:'ds',at:'2026-12-02 09:43'},
+ {k:'p_zhou',person:'周舟',t:'每周三下午固定开会',src:['s_zhou'],by:'ds',at:'2026-12-02 09:43'},
+ {k:'p_md',part:'对 Agent 的要求',t:'交付文档用 Markdown，不用 Word',src:['s_md','s_md2'],by:'codex',at:'2026-12-04 11:33'},
+ {k:'p_cat',part:'其他',t:'养了一只猫，叫团子',src:['s_cat'],by:'you',at:'2026-12-05 21:00',mine:1},
+ {k:'p_noopen',part:'对 Agent 的要求',t:'不要开场白，直接说事',src:['s_noopen'],by:'ds',at:'2026-12-08 09:23'},
+ {k:'p_review',part:'目标与计划',t:'12 月 28 日前把年度复盘初稿交给周舟',src:['s_review'],by:'ds',at:'2026-12-08 09:23',exp:'2026-12-28',ppl:['周舟']},
+ {k:'p_jp',part:'偏好',t:'午饭常点日料',basis:'推断',src:['s_jp1','s_jp2','s_jp3'],by:'ds',at:'2026-12-08 12:08',st:'del',stAt:'2026-12-15 12:05'},
+ {k:'p_askmore',part:'处事方式',t:'Agent 只给一个方案时，会追问还有什么别的选择',basis:'推断',src:['s_icon','s_login','s_sync','s_table'],by:'codex',at:'2026-12-08 15:44'},
+ {k:'p_table',part:'沟通方式',t:'做选择时，喜欢让 Agent 用表格列出对比',basis:'推断',src:['s_store','s_pay','s_sync'],by:'codex',at:'2026-12-08 15:44',st:'del',stAt:'2026-12-14 21:30'},
+ {k:'p_latte',part:'偏好',t:'咖啡 2026 年 12 月起从美式改喝拿铁',src:['s_latte'],by:'ds',at:'2026-12-09 08:52',rep:'p_americano'},
+ {k:'p_guitar',part:'兴趣与专长',t:'2026 年 10 月起在学吉他',src:['s_guitar'],by:'codex',at:'2026-12-10 20:43'},
+ {k:'p_why',part:'性格与思维方式',t:'看 Agent 给的方案时，会先问为什么这样设计，再看具体做法',basis:'推断',src:['s_home','s_why2','s_why3'],by:'ds',at:'2026-12-11 10:23'},
+ {k:'p_lin_simple',person:'小林',t:'喜欢简约的设计',src:['s_gift'],by:'codex',at:'2026-12-13 16:13'},
+ {k:'p_lin_bday',person:'小林',t:'生日 12 月 24 日',date:'12月24日',src:['s_gift'],by:'codex',at:'2026-12-13 16:13'},
+ {k:'p_book',part:'目标与计划',t:'12 月 20 日前把借的摄影集还给陈默',src:['s_book'],by:'codex',at:'2026-12-13 16:13',exp:'2026-12-20',ppl:['陈默']},
+ {k:'p_weekly',part:'沟通方式',t:'写周报时，会删掉开头的寒暄，直接写进展',basis:'推断',src:['s_wk1','s_wk2','s_wk3'],by:'ds',at:'2026-12-14 09:06'},
+ {k:'p_conclfirst',part:'沟通方式',t:'写邮件、材料和周报时，希望结论放在最前面',basis:'推断',src:['s_concl1','s_concl2','s_concl3'],by:'ds',at:'2026-12-14 09:06'},
+ {k:'p_test',part:'对 Agent 的要求',t:'提交前先跑一遍测试，再说结果',src:['s_test'],by:'codex',at:'2026-12-15 09:13'},
+ {k:'p_sh',part:'目标与计划',t:'12 月 17 日去上海见投资人',src:['s_sh'],by:'ds',at:'2026-12-15 10:41',exp:'2026-12-17'},
+];
+
+const JJ=[
+ {k:'J1',n:'在南京上大学',from:'2009-09',to:'2013-06',bg:'计算机专业本科',by:'you',at:'2026-11-02 20:30'},
+ {k:'J2',n:'在南京生活',from:'2009-09',to:'2026-11-16',bg:'上学和工作都在南京',by:'you',at:'2026-11-02 20:30',endBy:'ds',endAt:'2026-11-16 21:12',src:['s_move']},
+ {k:'J3',n:'在一家咨询公司做数据分析',from:'2019-07',to:'2026-08',bg:'做零售行业的数据分析',by:'you',at:'2026-11-02 20:30'},
+ {k:'J4',n:'全职做 Hummingbird',from:'2026-09',bg:'独立开发一款本地记忆 App',by:'you',at:'2026-11-02 20:30'},
+ {k:'J5',n:'在杭州生活',from:'2026-11-16',bg:'和小林一起住在杭州',by:'ds',at:'2026-11-16 21:12',src:['s_move']},
+];
+const PP=[
+ {n:'陈默',rel:'大学室友',at:'2026-11-09 19:30'},
+ {n:'老王',rel:'前同事',at:'2026-11-30 16:10'},
+ {n:'妈妈',rel:'母亲',at:'2026-11-02 20:10'},
+ {n:'小林',rel:'妻子',alias:'林林',at:'2026-11-02 20:10'},
+ {n:'周舟',rel:'产品搭档',at:'2026-12-02 09:30'},
+];
+
+/* 心智模型里由 Agent 写的段，按时间留下每一版。一段只写一个话题（设计 4.4），编号按建立的先后，排列按在节里的位置 */
+const BL=[
+ {id:'B1',sec:'总览',h:[{at:'2026-12-06 14:12',by:'codex',t:'用户是独立开发者，2026 年 9 月起全职做一款本地记忆 App，2026 年 11 月起和妻子小林住在杭州。',b:['J4','J5']}]},
+ {id:'B2',sec:'总览',h:[{at:'2026-12-06 14:12',by:'codex',t:'做重要决定前要先看到几种做法和取舍，再自己定；和 Agent 协作时要求先说明做法再动手。',b:['p_options','p_plan']}]},
+ {id:'B3',sec:'总览',h:[{at:'2026-12-06 14:12',by:'codex',t:'生活上口味清淡，每周六和小林去看展。',b:['p_light','p_expo']}]},
+ {id:'B4',sec:'你的喜好',h:[
+  {at:'2026-12-06 14:12',by:'codex',t:'饮食清淡，不吃香菜，少辣；咖啡只喝美式。',b:['p_light','p_cilantro','p_spicy','p_americano']},
+  {at:'2026-12-08 12:10',by:'ds',t:'饮食清淡，不吃香菜，少辣，午饭常点日料；咖啡只喝美式。',b:['p_light','p_cilantro','p_spicy','p_jp','p_americano']},
+  {at:'2026-12-09 08:53',by:'ds',t:'饮食清淡，不吃香菜，少辣，午饭常点日料；咖啡 2026 年 12 月起从美式改喝拿铁。',b:['p_light','p_cilantro','p_spicy','p_jp','p_latte']},
+  {at:'2026-12-15 12:05',by:'app',hide:1}]},
+ {id:'B5',sec:'你的喜好',h:[{at:'2026-12-06 14:12',by:'codex',t:'订高铁时喜欢靠窗，住酒店偏好安静的高楼层。',b:['p_window','p_hotel']}]},
+ {id:'B6',sec:'你的喜好',h:[{at:'2026-12-06 14:12',by:'codex',t:'审美上偏好简约，做界面和文稿时配色多选白、灰、蓝。',b:['p_simple','p_color']}]},
+ {id:'B7',sec:'你的喜好',h:[{at:'2026-12-06 14:12',by:'codex',t:'工具上用 VS Code 写代码，笔记放在 Obsidian。',b:['p_vscode','p_obsidian']}]},
+ {id:'B8',sec:'你的喜好',h:[{at:'2026-12-06 14:12',by:'codex',t:'以前做过五年后端开发，熟悉 Python 和 SQL。',b:['p_backend','p_pysql']}]},
+ {id:'B14',sec:'你的喜好',h:[{at:'2026-12-10 20:45',by:'codex',t:'2026 年 10 月起在学吉他。',b:['p_guitar']}]},
+ {id:'B9',sec:'你的喜好',h:[{at:'2026-12-06 14:12',by:'codex',t:'工作日早上 9 点前处理完邮件，晚上 11 点后不安排工作。',b:['p_mail','p_late']}]},
+ {id:'B10',sec:'你的喜好',h:[{at:'2026-12-06 14:12',by:'codex',t:'每周六和小林去看展。',b:['p_expo']}]},
+ {id:'B11',sec:'你是什么样的人',h:[
+  {at:'2026-12-06 14:12',by:'codex',t:'做重要决定前，要先看到几种做法和各自的取舍，再自己定。（多在和 Agent 协作时观察到。）',b:['p_options']},
+  {at:'2026-12-08 15:46',by:'codex',t:'做重要决定前，要先看到几种做法和各自的取舍，再自己定；Agent 只给一个方案时，会追问还有什么别的选择。（多在和 Agent 协作时观察到。）',b:['p_options','p_askmore']}]},
+ {id:'B12',sec:'你是什么样的人',h:[{at:'2026-12-06 14:12',by:'codex',t:'看重守时，和人约好的时间一般不改。',b:['p_punct']}]},
+ {id:'B13',sec:'和你协作时',h:[
+  {at:'2026-12-08 15:46',by:'codex',t:'做选择时，喜欢让 Agent 用表格列出对比。',b:['p_table']},
+  {at:'2026-12-14 21:30',by:'app',hide:1},
+  {at:'2026-12-15 09:13',by:'codex',rm:1}]},
+ {id:'B15',sec:'和你协作时',h:[{at:'2026-12-14 09:07',by:'ds',t:'写邮件、材料和周报时，希望结论放在最前面，解释放到后面。',b:['p_conclfirst']}]},
+ {id:'B16',sec:'和你协作时',h:[{at:'2026-12-14 09:07',by:'ds',t:'写周报时会删掉开头的寒暄，直接写进展。',b:['p_weekly']}]},
+];
+const VV=[
+ {at:'2026-12-15 12:05',by:'app',s:'你的喜好：隐掉 1 段',hl:['B4']},
+ {at:'2026-12-15 10:42',by:'app',s:'近期到期：新增 1 条',hl:['p_sh']},
+ {at:'2026-12-15 09:14',by:'app',s:'对 Agent 的要求：新增 1 条',hl:['p_test']},
+ {at:'2026-12-15 09:13',by:'codex',s:'和你协作时：删掉 1 段',hl:['B13']},
+ {at:'2026-12-14 21:30',by:'app',s:'和你协作时：隐掉 1 段',hl:['B13']},
+ {at:'2026-12-14 09:07',by:'ds',s:'和你协作时：新增 2 段',hl:['B15','B16']},
+ {at:'2026-12-14 00:00',by:'app',s:'近期到期：新增 1 条',hl:['p_review']},
+ {at:'2026-12-13 16:15',by:'app',s:'近期到期、身边的人：更新',hl:['p_book','p_lin_bday','p_lin_simple']},
+ {at:'2026-12-10 20:45',by:'codex',s:'你的喜好：新增 1 段',hl:['B14']},
+ {at:'2026-12-09 08:53',by:'ds',s:'你的喜好：改写 1 段',hl:['B4']},
+ {at:'2026-12-08 15:46',by:'codex',s:'你是什么样的人、和你协作时：更新',hl:['B11','B13']},
+ {at:'2026-12-08 12:10',by:'ds',s:'你的喜好：改写 1 段',hl:['B4']},
+ {at:'2026-12-08 09:24',by:'app',s:'对 Agent 的要求、你的情况：更新',hl:['p_noopen','p_review']},
+ {at:'2026-12-06 14:12',by:'codex',s:'整理：重写 4 节',hl:['B1','B2','B3','B4','B5','B6','B7','B8','B9','B10','B11','B12']},
+];
+const PARTORDER=['基本信息','目标与计划','偏好','兴趣与专长','习惯','性格与思维方式','处事方式','价值观','沟通方式','对 Agent 的要求','其他'];
+/* 读取日志 */
+const RD=[
+ {at:'2026-12-15 16:05',a:'ds',tool:'search_timeline',q:'上海 高铁 座位',items:['s_aisle','s_win2','s_win1'],live:1},
+ {at:'2026-12-15 15:21',a:'codex',tool:'回执',items:['p_lin_peanut','p_expo','p_japan']},
+ {at:'2026-12-15 15:18',a:'codex',tool:'recall'},
+ {at:'2026-12-15 11:31',a:'ds',tool:'回执',items:['p_window','p_hotel']},
+ {at:'2026-12-15 10:41',a:'ds',tool:'回执',items:['p_review','p_release','s_wk1']},
+ {at:'2026-12-15 10:38',a:'ds',tool:'recall'},
+ {at:'2026-12-15 09:13',a:'codex',tool:'回执',items:['p_options','p_askmore','p_tradeoff']},
+ {at:'2026-12-15 09:10',a:'codex',tool:'recall'},
+ {at:'2026-12-14 20:12',a:'ds',tool:'search_timeline',q:'小林 看展',items:['s_jpexpo','s_expo']},
+ {at:'2026-12-14 14:26',a:'codex',tool:'recall',q:'Markdown 文档',alt:['Word','交付格式'],items:['p_md','p_obsidian']},
+ {at:'2026-12-14 14:25',a:'codex',tool:'recall'},
+ {at:'2026-12-14 09:06',a:'ds',tool:'回执',items:['p_noopen','s_wk1','s_wk2']},
+ {at:'2026-12-14 09:02',a:'ds',tool:'recall'},
+ {at:'2026-12-13 16:12',a:'codex',tool:'recall',q:'小林 礼物',alt:['生日','喜欢'],items:['p_lin_peanut','p_expo','p_japan']},
+ {at:'2026-12-13 16:08',a:'codex',tool:'recall'},
+ {at:'2026-12-11 10:18',a:'ds',tool:'recall'},
+ {at:'2026-12-10 20:41',a:'codex',tool:'回执',items:['p_backend','p_late']},
+ {at:'2026-12-10 20:38',a:'codex',tool:'recall'},
+ {at:'2026-12-09 15:01',a:'codex',tool:'回执',items:['p_concl','s_concl1']},
+];
+/* 接入页的统计：最近 30 天。App 只统计看得到的两项（设计 5.8）；开场读取次数和拒收是示例，其余由数据算出 */
+const STAT={codex:{rd:16,rej:'相对时间 2 · 不满 3 个日子 1 · 像指令 1'},ds:{rd:15,rej:'不满 3 个日子 3 · 相对时间 1'}};
+
+/* ========= 编号与索引 ========= */
+const SC={},SCL=[];
+SS.forEach(s=>s.sc.forEach(x=>{x.s=s;SCL.push(x);SC[x.k]=x}));
+SCL.forEach((x,i)=>x.id='S'+pad(i+1));
+const E={};EN.forEach(e=>E[e.k]=e);
+[...EN].sort((a,b)=>P(a.at)-P(b.at)).forEach((e,i)=>e.id='P'+pad(i+1));
+const J={};JJ.forEach(j=>J[j.k]=j);
+const BI={};BL.forEach(b=>BI[b.id]=b);
+RD.forEach((r,i)=>r.id='r'+i);
+
+const GROUPS=[['你的情况',['基本信息','人生阶段','身边的人','目标与计划']],['你的喜好',['偏好','兴趣与专长','习惯']],['你是什么样的人',['性格与思维方式','处事方式','价值观','沟通方式']],['你给 Agent 定的规矩',['对 Agent 的要求']],['其他',['其他']]];
+const SECPARTS={'你的喜好':['偏好','兴趣与专长','习惯'],'你是什么样的人':['性格与思维方式','处事方式','价值观'],'和你协作时':['沟通方式']};
+
+const gone=e=>e.st==='del'||e.st==='old';
+const live=(e,t=NOW)=>P(e.at)<=t&&!(e.st&&P(e.stAt)<=t&&['del','old','off'].includes(e.st));
+const AORD=['codex','ds','you'];
+/* "采纳了 Agent 的建议""Agent 代定"的决定场景，不算推断的依据和反例，也不算进几个 Agent（设计 2.5） */
+const adv=x=>!!x.by&&x.by!=='用户自己定';
+const cnt=e=>e.src.filter(k=>!adv(SC[k]));
+const obs=e=>(e.src.length?uniq(cnt(e).map(k=>SC[k].s.a)):[e.by]).sort((a,b)=>AORD.indexOf(a)-AORD.indexOf(b));
+const ndays=e=>uniq(cnt(e).map(k=>dk(P(SC[k].s.at)))).length;
+const reads=k=>{const m={};RD.forEach(r=>(r.items||[]).includes(k)&&(m[r.a]=(m[r.a]||0)+1));return m};
+const partOf=e=>e.part||'身边的人';
+const ctsAll=e=>SCL.filter(x=>(x.ct||[]).includes(e.k));
+const cts=e=>ctsAll(e).filter(x=>!adv(x));
+const shownIn=part=>EN.filter(e=>e.part===part&&!gone(e));
+
+/* 逐字比较两句，删掉的加删除线，新加的加粗 */
+function diffHTML(a,b){
+ a=a||'';b=b||'';const n=a.length,m=b.length,L=[];
+ for(let i=0;i<=n;i++)L.push(new Uint16Array(m+1));
+ for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=a[i]===b[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+ const out=[];const push=(t,c)=>{const l=out[out.length-1];if(l&&l.t===t)l.c+=c;else out.push({t,c})};
+ let i=0,j=0;while(i<n||j<m){if(i<n&&j<m&&a[i]===b[j]){push('=',a[i]);i++;j++}else if(i<n&&(j===m||L[i+1][j]>=L[i][j+1])){push('-',a[i]);i++}else{push('+',b[j]);j++}}
+ return out.map(o=>o.t==='='?esc(o.c):`<span class="${o.t==='+'?'ins':'del'}">${esc(o.c)}</span>`).join('');
+}
+
+/* ========= 状态 ========= */
+/* mf：删除弹层绑定的条目；ns：0 自动、1 收起侧栏、2 展开侧栏；first：1 首次打开的提问、2 空库 */
+/* pz：暂停读写。侧栏、菜单栏、设置是同一个开关（设计 6.4） */
+/* edit：正在就地编辑的对象，e:条目、new 新建条目、person 当前联系人 */
+const st={v:'timeline',sel:null,open:null,menu:null,mf:null,sheet:null,settings:null,mb:0,first:0,ns:0,pz:0,edit:null,q:null,qm:null};
+const NUMK=['mb','first','ns','pz'];
+/* 返回：从链接跳走前的位置。网址里记成 bk=视图.选中.展开 */
+const BACK=[];let RESTORE=null;
+function readHash(){const h=decodeURIComponent(location.hash.slice(1));if(!h)return;h.split('&').forEach(p=>{const i=p.indexOf('='),k=i<0?p:p.slice(0,i),v=i<0?'':p.slice(i+1);
+ if(k==='bk'){BACK.length=0;v.split(',').filter(Boolean).forEach(s=>{const[a,b,c]=s.split('.');BACK.push({v:a,sel:b||null,open:c||null,lb:0,db:0})});return}
+ if(k in st)st[k]=NUMK.includes(k)?+v:v})}
+function writeHash(){const p=Object.entries(st).filter(([k,v])=>v!==null&&v!==''&&v!==0).map(([k,v])=>`${k}=${v}`);
+ if(BACK.length)p.push('bk='+BACK.map(b=>[b.v,b.sel||'',b.open||''].join('.')).join(','));
+ history.replaceState(null,'','#'+encodeURI(p.join('&')))}
+
+/* ========= 小部件 ========= */
+const lkP=e=>`<span class="lk" data-go="p:${e.k}" title="${esc(e.t)}">${e.id}</span>`;
+const lkS=x=>`<span class="lk" data-go="s:${x.k}">${x.id}</span>`;
+const lkJ=j=>`<span class="lk" data-go="j:${j.k}">${j.n}</span>`;
+const lkN=n=>`<span class="lk" data-go="n:${n}">${n}</span>`;
+const avs=list=>`<span class="av">${list.map(a=>`<i title="${AG[a].n}">${AG[a].i}</i>`).join('')}</span>`;
+const cap=(items)=>`<div class="cap">${items.map(([lab,on,attr])=>`<span class="b${on?'':' x'}"${on&&attr?' '+attr:''}>${I[lab]?ic(lab):lab}</span>`).join('')}</div>`;
+const capO=(n,attr='')=>`<div class="cap o"${attr?' '+attr:''}>${ic(n)}</div>`;
+/* 搜索：搜整个记忆库（设计 6.6）。输入时列表栏换成按类分组的结果；点一条，正文跳过去，结果留着；清空回到搜索前的视图 */
+const srchH=()=>`<div class="srch">${ic('search')}<input data-q="1" placeholder="搜索" value="${esc(st.q||'')}">${st.q?`<span class="qx" data-qx="1">×</span>`:''}</div>`;
+let SQ0=null,qFocus=false;
+function searchList(){
+ const q=st.q.trim(),hit=t=>String(t||'').includes(q);
+ const cur=e=>{let x=e;while(x&&x.st==='old')x=EN.find(y=>y.rep===x.k);return x};
+ const es=uniq(EN.filter(e=>hit(e.t)&&e.st!=='del').map(cur).filter(e=>e&&!gone(e)));
+ const M=modelAt(NOW),bs=Object.values(M.blocks).flat().filter(x=>!x.v.hidden&&hit(x.v.t));
+ const G=[
+  ['场景',SCL.filter(x=>hit(x.t)).sort((a,b)=>P(b.s.at)-P(a.s.at)).map(x=>({go:'s:'+x.k,on:st.open===x.k,t:x.t,s:`<b>${md(P(x.s.at))}</b>${x.id}`}))],
+  ['画像',es.map(e=>({go:'p:'+e.k,on:st.open===e.k,t:e.t,s:`<b>${e.person||e.part}</b>${e.id}`}))],
+  ['人生阶段',JJ.filter(j=>hit(j.n)||hit(j.bg)).map(j=>({go:'j:'+j.k,on:st.v==='stages'&&st.sel===j.k,t:j.n,s:`<b>${periodS(j)}</b>${j.bg}`}))],
+  ['身边的人',PP.filter(p=>hit(p.n)||hit(p.alias)||hit(p.rel)).map(p=>({go:'n:'+p.n,on:st.v==='people'&&st.sel===p.n,t:p.n,s:p.rel+(p.alias?` · ${p.alias}`:'')}))],
+  ['心智模型',bs.map(({b,v})=>({go:'m:'+b.id,on:st.v==='model'&&st.open===b.id,t:v.t,s:`<b>${b.sec}</b>${b.id}`}))]].filter(([,r])=>r.length);
+ if(!G.length)return `<div class="nores">没有结果</div>`;
+ return G.map(([h,rows])=>{const all=st.qm===h,show=all?rows:rows.slice(0,5);
+  return `<div class="sec">${h}</div>`+show.map((r,i)=>`<div class="row${r.on?' on':''}${show[i+1]&&show[i+1].on?' pre':''}${i===show.length-1&&rows.length<=5?' last':''}" data-go="${r.go}"><div class="t">${r.t}</div><div class="s">${r.s}</div></div>`).join('')+(!all&&rows.length>5?`<div class="more" data-qm="${h}">更多 ${rows.length-5} 条</div>`:'')}).join('');
+}
+function listHTML(secs){
+ return secs.map(sec=>{
+  const rows=sec.rows.map((r,i)=>{const on=r.id===st.sel,nx=sec.rows[i+1],pre=nx&&nx.id===st.sel,last=i===sec.rows.length-1;
+   return `<div class="row${on?' on':''}${pre?' pre':''}${last?' last':''}" data-sel="${esc(r.id)}"><div class="t">${r.t}</div><div class="s">${r.s||''}</div></div>`}).join('');
+  return (sec.h?`<div class="sec">${sec.h}</div>`:'')+rows}).join('');
+}
+const stageOn=(j,d)=>d>=j.from&&(!j.to||d<=(j.to.length===7?j.to+'-31':j.to));
+const ym=s=>{const[y,m,d]=s.split('-');return d?`${y}年${+m}月${+d}日`:m?`${y}年${+m}月`:`${y}年`};
+const period=j=>j.to?`${ym(j.from)} – ${ym(j.to)}`:`${ym(j.from)}起`;
+const periodS=j=>j.to?`${j.from.slice(0,4)}–${j.to.slice(0,4)}`:`${ym(j.from)}起`;
+/* 时间线的段名（设计 6.3）：最先结束的阶段；都没结束取开始得最晚的；同一天交接算新的一段 */
+const endOf=j=>j.to?P(j.to.length===7?j.to+'-28':j.to):null;
+function chapterOf(d){
+ let act=JJ.filter(j=>stageOn(j,d));
+ if(act.some(j=>j.from===d))act=act.filter(j=>!(j.to===d&&j.from!==d));
+ if(!act.length)return '';
+ const ended=act.filter(j=>j.to);
+ return (ended.length?ended.sort((a,b)=>endOf(a)-endOf(b))[0]:act.sort((a,b)=>P(b.from)-P(a.from))[0]).n;
+}
+function daysMap(){const m=new Map();SS.forEach(s=>{const d=dk(P(s.at));if(!m.has(d))m.set(d,[]);m.get(d).push(s)});return [...m].sort((a,b)=>a[0]<b[0]?1:-1)}
+
+/* 一行场景（日记句） */
+/* 这句开始或结束了哪些阶段：阶段的来源里有这句，时间在这次会话前后一小时内 */
+function stageEv(x){const t=P(x.s.at),near=a=>!!a&&Math.abs(P(a)-t)<36e5;
+ return JJ.filter(j=>(j.src||[]).includes(x.k)).map(j=>({j,act:near(j.endAt)?'结束':'开始'}))}
+const stTxt=e=>({del:'已删除',old:'已取代',off:'停用'})[e.st]||'';
+function sceneLine(x){
+ const open=st.open===x.k;
+ const tags=[x.kind,x.sc].filter(Boolean).join(' · ');
+ const ev=stageEv(x);
+ const lks=[...(x.to||[]).map(k=>E[k]).filter(e=>e&&!gone(e)).map(lkP),...ev.filter(v=>v.act==='开始').map(v=>lkJ(v.j)),...(x.ct||[]).map(k=>'反例 '+lkP(E[k]))];
+ let x2='';
+ if(open){
+  const ents=[...(x.to||[]).map(k=>[E[k],'']),...(x.ct||[]).map(k=>[E[k],'反例 '])].filter(([e])=>e);
+  x2=`<div class="x"><span class="k">判断</span><span>${x.j}</span>`+
+   (x.by?`<span class="k">谁定的</span><span>${x.by}</span>`:'')+
+   (x.ppl?`<span class="k">涉及</span><span>${x.ppl.map(n=>PP.find(p=>p.n===n)?lkN(n):n).join('、')}</span>`:'')+
+   (ents.length?`<span class="k">画像</span><span>${ents.map(([e,r])=>`<div>${r}${lkP(e)}　${e.t}${stTxt(e)?`（${stTxt(e)}）`:''}</div>`).join('')}</span>`:'')+
+   (ev.length?`<span class="k">阶段</span><span>${ev.map(v=>`${v.act} ${lkJ(v.j)}`).join('　')}</span>`:'')+
+   `</div>`;
+ }
+ return `<div class="it${open?' open':''}" data-open="${x.k}"><span>${x.t}</span><span class="tg">${tags}${lks.length?` → ${lks.join(' ')}`:''}</span>${x2}</div>`;
+}
+/* 这一条在当前心智模型里的位置：Agent 写的段、未整合，或程序搬运的那一行 */
+function refsOf(e){
+ const M=modelAt(NOW),R=[];
+ Object.entries(M.blocks).forEach(([sec,bs])=>bs.forEach(({b,v})=>{
+  if(v.hidden){if(v.prev&&v.prev.b.includes(e.k))R.push({sec,id:b.id,t:'1 段待重写',open:null})}
+  else if(v.b.includes(e.k))R.push({sec,id:b.id,t:v.t,open:b.id})}));
+ Object.entries(M.unint).forEach(([sec,es])=>{if(es.includes(e))R.push({sec,t:'未整合',open:'u:'+sec})});
+ if(M.req.includes(e))R.push({sec:'对 Agent 的要求',t:e.t,open:e.k});
+ const so=M.soon.find(s=>s.k===e.k);if(so)R.push({sec:'近期到期',t:`${md(so.d)}　${soonText(so)}`,open:e.k});
+ if(M.basic.includes(e))R.push({sec:'你的情况',t:basicLine(M),open:'m_basic'});
+ if(M.goals.includes(e))R.push({sec:'你的情况',t:goalLine(M),open:'m_goal'});
+ if(e.person){const x=M.ppl.find(y=>y.p.n===e.person);if(x)R.push({sec:'身边的人',t:pplLine(x),open:'m_'+e.person})}
+ return R;
+}
+/* 删除这一条，当前心智模型里会变的：引用它的段隐掉，程序搬运的那一行去掉（设计 4.7） */
+function affectedBy(e){
+ const hide=[],drop=[];
+ refsOf(e).forEach(r=>{if(r.id){if(r.open)hide.push(r)}else if(r.t!=='未整合')drop.push({sec:r.sec,t:e.t})});
+ return {hide,drop};
+}
+/* 删掉一句场景：剩下的依据不够的条目改为存疑，引用它们的段隐掉（设计 2.5、4.7）。你写的或改过的不受影响 */
+function sceneDel(x){
+ const weak=EN.filter(e=>!gone(e)&&e.st!=='off'&&!e.mine&&e.src.includes(x.k)).filter(e=>{
+  const left=(e.basis==='推断'?cnt(e):e.src).filter(k=>k!==x.k);
+  return e.basis==='推断'?uniq(left.map(k=>dk(P(SC[k].s.at)))).length<3:!left.length});
+ const hide=[],drop=[];weak.forEach(e=>{const a=affectedBy(e);a.hide.forEach(h=>hide.some(y=>y.id===h.id)||hide.push(h));drop.push(...a.drop)});
+ return {weak,hide,drop};
+}
+const pvHTML=a=>{let h='';
+ if(a.weak&&a.weak.length)h+=`<div class="k">会改为存疑</div>`+a.weak.map(e=>`<div class="q"><span class="n">${e.id}</span>　${e.t}</div>`).join('');
+ if(a.hide.length)h+=`<div class="k">会隐掉</div>`+a.hide.map(b=>`<div class="q"><span class="n">${b.sec} · ${b.id}</span><br>${b.t}</div>`).join('');
+ if(a.drop.length)h+=`<div class="k">会去掉</div>`+a.drop.map(d=>`<div class="q"><span class="n">${d.sec}</span>　${d.t}</div>`).join('');
+ return h?`<div class="pv">${h}</div>`:''};
+/* 就地编辑：字段值先记在 EDV，重画时不丢 */
+const EDV={};
+const fv=(f,d)=>EDV[f]!==undefined?EDV[f]:d;
+const inp=(f,d)=>`<input class="in" data-f="${f}" value="${esc(fv(f,d))}">`;
+const editBtns=()=>`<div class="btns"><span class="btn" data-cancel="1">取消</span><span class="btn pri" data-save="1" data-anchor="save">保存</span></div>`;
+function entryEdit(e){const part=e?(e.person||e.part):st.sel;
+ return `<div class="it open ed"><textarea class="in" data-f="t" rows="2">${esc(fv('t',e?e.t:''))}</textarea>
+ <div class="x"><span class="k">部分</span><span><span class="pop">${part}${ic('chev')}</span></span><span class="k">涉及</span><span>${inp('ppl',e&&e.ppl?e.ppl.join('、'):'')}</span><span class="k">到期</span><span>${inp('exp',e&&e.exp?e.exp:'')}</span></div>${editBtns()}</div>`}
+/* 一条画像条目 */
+function entryTag(e){
+ if(e.st==='off')return '停用';if(e.mine)return '你写的';
+ if(e.basis==='推断')return `推断 · ${ndays(e)} 个日子`;return '明说';
+}
+function entryLine(e){
+ if(st.edit==='e:'+e.k)return entryEdit(e);
+ const open=st.open===e.k;const o=obs(e);let x='';
+ if(open){
+  const rd=reads(e.k);const ct=cts(e);
+  /* 来源和反例合成一条，按日期排；采纳了 Agent 建议的标出来，不算进强度 */
+  const ev=[...e.src.map(k=>({x:SC[k],tag:adv(SC[k])?'采纳了建议':''})),...ctsAll(e).map(y=>({x:y,tag:'反例'}))].sort((a,b)=>P(a.x.s.at)-P(b.x.s.at));
+  const refs=gone(e)?[]:refsOf(e);
+  x=`<div class="x">`+
+   (ev.length?`<span class="k">场景</span><span>${ev.map(({x:s,tag})=>`<div class="ev"><span class="lk" data-go="s:${s.k}">${md(P(s.s.at))}</span>　${tag?`<span class="k2">${tag}</span>`:''}${s.t}</div>`).join('')}</span>`:'')+
+   (e.basis==='推断'?`<span class="k">强度</span><span>${cnt(e).length} 个场景 · ${ndays(e)} 个日子 · ${o.length===1?`<span class="one"><span class="dot"></span>1 个 Agent</span>`:o.length+' 个 Agent'}${ct.length?` · 反例 ${ct.length}`:''}</span>`:'')+
+   (refs.length?`<span class="k">心智模型</span><span>${refs.map(r=>`<div><span class="lk" data-go="m:${r.open||''}">${r.sec}${r.id?' · '+r.id:''}</span>　${r.t}</div>`).join('')}</span>`:'')+
+   (e.exp?`<span class="k">到期</span><span>${ym(e.exp)}</span>`:'')+
+   (e.ppl?`<span class="k">涉及</span><span>${e.ppl.map(lkN).join('、')}</span>`:'')+
+   `<span class="k">写入</span><span>${AG[e.by].n} · ${md(P(e.at))}</span>`+
+   (Object.keys(rd).length?`<span class="k">读过</span><span>${Object.entries(rd).map(([a,n])=>`${AG[a].n} ${n} 次`).join(' · ')}</span>`:'')+
+   (e.rep?`<span class="k">历史</span><span>${md(P(E[e.rep].at))}　${E[e.rep].t}</span>`:'')+
+  `</div>`;
+ }
+ const cls=e.st==='off'?' class="off"':'';
+ /* 要紧的日子在联系人页顶上，写成"生日 12月24日 · 每年"，点了和别的条目一样展开（设计 2.4） */
+ const txt=e.date?`${e.t.replace(/ /g,'').replace('生日','生日 ')} · 每年`:e.t;
+ return `<div class="it${open?' open':''}" data-open="${e.k}"><span${cls}>${e.pin?pinI:''}${txt}</span><span class="r"><span class="tg">${entryTag(e)}</span>${avs(o)}</span>${x}</div>`;
+}
+
+/* ========= 心智模型：按时间推出某一版 ========= */
+function blockAt(b,t){let s=null;for(const v of b.h){if(P(v.at)<=t)s=v}if(!s||s.rm)return null;if(s.hide){const prev=[...b.h].filter(v=>P(v.at)<=t&&v.t).pop();return {hidden:1,prev}}return s}
+function modelAt(t){
+ const cur=EN.filter(e=>live(e,t));
+ const req=cur.filter(e=>e.part==='对 Agent 的要求').sort((a,b)=>(b.pin||0)-(a.pin||0)||P(a.at)-P(b.at));
+ const lim=new Date(t.getFullYear(),t.getMonth(),t.getDate()+14);
+ const soon=[];
+ cur.filter(e=>e.part==='目标与计划'&&e.exp).forEach(e=>{const d=P(e.exp);if(d>=new Date(t.getFullYear(),t.getMonth(),t.getDate())&&d<=lim)soon.push({d,t:e.t.replace(/^\d+ 月 \d+ 日前?/,'').replace(/^把/,'把'),k:e.k,raw:e})});
+ cur.filter(e=>e.date).forEach(e=>{const[m,d]=e.date.match(/\d+/g).map(Number);let dt=new Date(t.getFullYear(),m-1,d);if(dt<new Date(t.getFullYear(),t.getMonth(),t.getDate()))dt=new Date(t.getFullYear()+1,m-1,d);if(dt<=lim)soon.push({d:dt,t:`${e.person}生日（每年）`,k:e.k})});
+ soon.sort((a,b)=>a.d-b.d);
+ const soonK=soon.map(s=>s.k);
+ const basic=cur.filter(e=>e.part==='基本信息');
+ const goals=cur.filter(e=>e.part==='目标与计划'&&!soonK.includes(e.k));
+ const ppl=PP.filter(p=>P(p.at)<=t).map(p=>({p,es:cur.filter(e=>e.person===p.n)}));
+ const blocks={};BL.forEach(b=>{const v=blockAt(b,t);if(v)(blocks[b.sec]=blocks[b.sec]||[]).push({b,v})});
+ const cited=new Set(),hidCited=new Set();
+ Object.values(blocks).flat().forEach(({v})=>{if(v.hidden){(v.prev?v.prev.b:[]).forEach(k=>hidCited.add(k))}else v.b.forEach(k=>cited.add(k))});
+ const unint={};Object.entries(SECPARTS).forEach(([s,parts])=>{unint[s]=cur.filter(e=>parts.includes(e.part)&&!cited.has(e.k)&&!hidCited.has(e.k)&&P(e.at)>P('2026-12-06 14:12'))});
+ const extra={};cur.forEach(e=>{if(!e.part||!Object.values(SECPARTS).flat().concat('其他').includes(e.part))return;if(cited.has(e.k))return;if(Object.values(unint).flat().includes(e)&&e.part!=='其他'){extra[e.part]=(extra[e.part]||0)+1;return}extra[e.part]=(extra[e.part]||0)+1});
+ return {req,soon,basic,goals,ppl,blocks,unint,extra};
+}
+/* 程序搬运的几行，心智模型和"在心智模型里"共用；mk 给这一版新加的条目加粗 */
+const soonText=s=>s.raw?s.raw.t.replace(/^\d+ 月 \d+ 日前?/,''):s.t;
+const basicLine=(M,mk=e=>e.t)=>M.basic.map(mk).join('；');
+const goalLine=(M,mk=e=>e.t)=>'目标：'+M.goals.map(e=>`${mk(e)}（${e.exp} 到期）`).join('；');
+const pplLine=({p,es},mk=e=>e.t)=>`${p.n}（${p.rel}${p.alias?`，别名${p.alias}`:''}）${es.length?'：'+es.map(mk).join('；'):''}`;
+
+/* ========= 各视图 ========= */
+const VIEWS={timeline:['汇总','book'],stages:['人生阶段','flag'],people:['身边的人','people'],portrait:['画像','card'],model:['心智模型','doc'],writes:['最近写入','tray'],changes:['改动记录','clock'],reads:['读取日志','eye'],access:['接入','plug']};
+const SIDE=[['记录',['timeline','stages','people']],['关于你',['portrait','model']],['管理',['writes','changes','reads','access']]];
+const portraitCount=()=>EN.filter(e=>!gone(e)).length;
+const counts=()=>st.first?{}:{timeline:SCL.length,stages:JJ.length,people:PP.length,portrait:portraitCount(),writes:SS.filter(s=>dd(P(s.at),NOW)===0).length,access:1};
+
+/* 改动记录：由数据推出 */
+function buildChanges(){
+ const C=[];
+ SS.forEach(s=>C.push({at:s.at,who:s.a,act:s.imp?'导入':'新增',obj:{kind:'场景',label:s.imp?`从 ${s.imp} 导入`:s.ti,n:s.sc.length,sess:s}}));
+ EN.forEach(e=>{
+  C.push({at:e.at,who:e.by,act:e.rep?'取代':'新增',obj:{kind:e.person?`身边的人 · ${e.person}`:`画像 · ${e.part}`,e},before:e.rep?E[e.rep].t:null,after:e.t});
+  if(e.st==='del'){const hb=BL.find(b=>b.h.some(v=>v.hide&&v.at===e.stAt)&&b.h.some(v=>(v.b||[]).includes(e.k)));
+   C.push({at:e.stAt,who:'you',act:'删除',obj:{kind:`画像 · ${e.part}`,e},before:e.t,after:'—',why:'你在 App 里删除',side:hb?`${hb.sec} 1 段已隐掉，待重写`:null})}
+  if(e.st==='off')C.push({at:e.stAt,who:'you',act:'停用',obj:{kind:`画像 · ${e.part}`,e}});
+ });
+ [['p_concl','2026-11-02 21:00'],['p_zh','2026-11-02 21:00'],['p_plan','2026-11-03 10:30']].forEach(([k,at])=>C.push({at,who:'you',act:'设为常驻',obj:{kind:'画像 · 对 Agent 的要求',e:E[k]}}));
+ BL.forEach(b=>b.h.forEach((v,i)=>{const prev=b.h.slice(0,i).filter(x=>x.t).pop();
+  C.push({at:v.at,who:v.by,act:v.rm?'删掉':v.hide?'隐掉':i===0?'新增':'改写',obj:{kind:`心智模型 · ${b.sec}`,b},before:v.t&&prev?prev.t:(v.hide||v.rm)?(prev||{}).t:null,after:v.t||'—',why:v.hide?'依据 '+(EN.find(e=>e.st==='del'&&e.stAt===v.at)||{}).id+' 被删除':v.rm?'待重写，依据都已失效':null})}));
+ JJ.forEach(j=>{C.push({at:j.at,who:j.by,act:'新增',obj:{kind:'人生阶段',j},after:j.n});if(j.endAt)C.push({at:j.endAt,who:j.endBy,act:'结束',obj:{kind:'人生阶段',j},after:`结束于 ${ym(j.to)}`})});
+ PP.forEach(p=>C.push({at:p.at,who:'you',act:'新增',obj:{kind:'身边的人',p},after:p.n}));
+ C.sort((a,b)=>P(b.at)-P(a.at));C.forEach((c,i)=>c.id='c'+i);return C;
+}
+const CH=buildChanges();
+const chTitle=c=>{const o=c.obj;return o.e?o.e.t:o.b?(c.after!=='—'?c.after:c.before||o.b.id):o.j?o.j.n:o.p?o.p.n:o.sess?(o.label):''};
+
+/* ---------- 时间线 ---------- */
+function vTimeline(){
+ const days=daysMap();
+ if(!st.sel)st.sel=days[0][0];
+ const secs=[];
+ days.forEach(([d,ss])=>{const ch=chapterOf(d);let sec=secs[secs.length-1];if(!sec||sec.h!==ch){sec={h:ch,rows:[]};secs.push(sec)}
+  const first=ss[0].sc[0];sec.rows.push({id:d,t:uniq(ss.map(s=>s.ti)).join('、'),s:`<b>${rel(P(d))}</b>${first.t}`})});
+ const ss=(days.find(x=>x[0]===st.sel)||days[0])[1].slice().sort((a,b)=>P(a.at)-P(b.at));
+ const stg=JJ.filter(j=>stageOn(j,st.sel));
+ const html=`<div class="doc"><h1>${mdw(P(st.sel))}</h1><div class="meta">${stg.map(lkJ).join(' · ')}</div>
+ <div class="tl">${ss.map(s=>`<div class="tn"><div class="tm">${hm(P(s.at))}</div><div class="nd"></div><div><div class="th"><b>${s.ti}</b><span>${AG[s.a].n}</span></div>${s.sc.map(x=>sceneLine(x)).join('')}</div></div>`).join('')}</div></div>`;
+ const on=!!SC[st.open];
+ return {sub:`${SCL.length} 条`,list:listHTML(secs),tb:capO('compose')+cap([['pencil',on],['trash',on,'data-menu="del"']])+srchH(),html};
+}
+/* ---------- 人生阶段 ---------- */
+/* 两栏：上面是全部阶段的条带图，从最早的阶段画到今天，新的在上；点一行选中，下面显示这个阶段。同一天交接不算重叠 */
+const DAY=864e5;
+const jA=j=>P(j.from);
+const jB=j=>{if(!j.to)return NOW;if(j.to.length===7){const[y,m]=j.to.split('-').map(Number);return new Date(y,m,1)}return P(j.to)};
+const overlaps=(a,b)=>Math.min(jB(a),jB(b))-Math.max(jA(a),jA(b))>DAY;
+function ticksFor(L,R,max=5){
+ for(const[u,n]of[['h',1],['m',1],['m',3],['m',6],['y',1],['y',2],['y',5],['y',10]]){const t=[];
+  if(u==='h')for(let d=new Date(L.getFullYear(),L.getMonth(),1);d<=R;d=new Date(d.getFullYear(),d.getMonth()+1,1))[1,15].forEach(x=>{const z=new Date(d.getFullYear(),d.getMonth(),x);if(z>=L&&z<=R)t.push(z)});
+  if(u==='m')for(let d=new Date(L.getFullYear(),L.getMonth(),1);d<=R;d=new Date(d.getFullYear(),d.getMonth()+1,1))if(d>=L&&d.getMonth()%n===0)t.push(d);
+  if(u==='y')for(let y=L.getFullYear();y<=R.getFullYear();y++){const d=new Date(y,0,1);if(d>=L&&d<=R&&y%n===0)t.push(d)}
+  if(t.length&&t.length<=max)return {u,t};
+ }
+ return {u:'y',t:[]};
+}
+const tlab=(u,d,first)=>u==='y'?String(d.getFullYear()):u==='h'?`${d.getMonth()+1}月${d.getDate()}日`:(first||d.getMonth()===0?`${d.getFullYear()}年${d.getMonth()+1}月`:`${d.getMonth()+1}月`);
+/* 跨度超过 3 年时，最近 12 个月放大到右边三成，和更早的部分之间画一条虚线，两段各自按比例；不然最近几个月的阶段只剩一个点 */
+function ganttAll(){
+ const rows=JJ.slice().sort((x,y)=>jA(y)-jA(x)||jB(y)-jB(x));
+ const Y=365*DAY,a=Math.min(...JJ.map(k=>+jA(k))),R=+NOW,L=a-(R-a)*.02,brk=R-L>3*Y?R-Y:null;
+ const pos=d=>{d=+d;const x=!brk?(d-L)/(R-L):d<brk?(d-L)/(brk-L)*.7:.7+(d-brk)/(R-brk)*.3;return Math.max(0,Math.min(100,x*100))};
+ const tick=(f,t,max,lo,hi)=>{const x=ticksFor(new Date(f),new Date(t),max);return x.t.filter(d=>pos(d)>=lo&&pos(d)<=hi).map((d,i)=>({d,s:tlab(x.u,d,i===0)}))};
+ const tk=brk?[...tick(L,brk,5,0,64),...tick(brk,R,5,76,88)]:tick(L,R,9,0,88);
+ const labs=tk.map(({d,s})=>{const x=pos(d);return `<span class="${x<4?'l':''}" style="left:${x}%">${s}</span>`}).join('')+`<span class="r" style="left:100%">今天</span>`;
+ const grid=[...tk.map(({d})=>pos(d)),100].map(x=>`<i style="left:${x}%"></i>`).join('')+(brk?`<i class="cut" style="left:70%"></i>`:'');
+ return `<div class="ga">${labs}</div>`+rows.map(k=>{const x0=pos(jA(k)),w=Math.max(pos(jB(k))-x0,0);
+  return `<div class="gr${k.k===st.sel?' on':''}" data-sel="${k.k}"><div class="gn"><div>${k.n}</div><div class="s">${periodS(k)}</div></div><span class="gtr">${grid}<b style="${k.to?`left:${x0}%`:'right:0'};width:${w}%"></b></span></div>`}).join('');
+}
+function vStages(){
+ if(!st.sel)st.sel='J4';
+ const j=J[st.sel];
+ const sess=SS.filter(s=>stageOn(j,dk(P(s.at)))).sort((a,b)=>P(b.at)-P(a.at));
+ const ov=JJ.filter(k=>k!==j&&overlaps(j,k)).sort((x,y)=>jA(y)-jA(x));
+ const html=`<div class="doc"><h1>${j.n}</h1><div class="meta">${period(j)}</div><p>${j.bg}</p>
+  <div class="kv"><span class="k">写入</span><span>${AG[j.by].n} · ${md(P(j.at))}</span>${j.endBy?`<span class="k">结束</span><span>${AG[j.endBy].n} · ${md(P(j.endAt))}</span>`:''}${j.src?`<span class="k">来源</span><span>${j.src.map(k=>lkS(SC[k])+'　'+SC[k].t).join('')}</span>`:''}${ov.length?`<span class="k">同时期</span><span>${ov.map(lkJ).join('、')}</span>`:''}</div>
+  ${sess.length?`<h3>这段时期</h3>${sess.map(s=>`<div class="rowl" data-go="s:${s.sc[0].k}"><span class="d">${md(P(s.at))}</span><span>${s.ti}</span><span class="tg">${AG[s.a].n}</span></div>`).join('')}`:''}</div>`;
+ return {wide:1,sub:`${JJ.length} 段`,gp:ganttAll(),tb:capO('compose')+cap([['结束',!j.to],['pencil',1],['trash',1]])+srchH(),html};
+}
+/* ---------- 身边的人 ---------- */
+function vPeople(){
+ if(!st.sel)st.sel='小林';
+ const p=PP.find(x=>x.n===st.sel);
+ const es=EN.filter(e=>e.person===p.n&&!gone(e));
+ const dates=es.filter(e=>e.date),about=es.filter(e=>!e.date);
+ const mine=EN.filter(e=>e.part&&(e.ppl||[]).includes(p.n)&&!gone(e));
+ const lived=SCL.filter(x=>(x.ppl||[]).includes(p.n)).sort((a,b)=>P(b.s.at)-P(a.s.at));
+ const stg=JJ.filter(j=>lived.some(x=>stageOn(j,dk(P(x.s.at)))));
+ /* Agent 读到的就是心智模型里这一行 */
+ const mx=modelAt(NOW).ppl.find(x=>x.p.n===p.n);
+ const html=`<div class="doc"><h1>${p.n}</h1>
+  <div class="kv">${st.edit==='person'?`<span class="k">名字</span><span>${inp('n',p.n)}</span><span class="k">别名</span><span>${inp('alias',p.alias||'')}</span><span class="k">关系</span><span>${inp('rel',p.rel)}</span><span></span><span class="ed">${editBtns()}</span>`:`<span class="k">关系</span><span>${p.rel}</span>${p.alias?`<span class="k">别名</span><span>${p.alias}</span>`:''}`}${dates.length?`<span class="k">要紧的日子</span><span class="ents dts">${dates.map(entryLine).join('')}</span>`:''}${mx?`<span class="k">心智模型</span><span><span class="lk" data-go="m:m_${p.n}">${pplLine(mx)}</span></span>`:''}</div>
+  ${about.length?`<h3>关于${p.n}</h3><div class="ents">${about.map(entryLine).join('')}</div>`:''}
+  ${mine.length?`<h3>你的条目里提到${p.n}</h3>${mine.map(e=>`<div class="it" data-go="p:${e.k}"><span>${e.t}</span><span class="tg">${e.part}</span></div>`).join('')}`:''}
+  <div class="hr"></div>
+  ${lived.length?`<h3>一起经历的事</h3>${lived.map(x=>`<div class="rowl" data-go="s:${x.k}"><span class="d">${md(P(x.s.at))}</span><span>${x.t}</span><span></span></div>`).join('')}`:''}
+  ${stg.length?`<h3>出现过的阶段</h3><div>${stg.map(lkJ).join('、')}</div>`:''}</div>`;
+ return {sub:`${PP.length} 人`,list:listHTML([{rows:PP.map(x=>({id:x.n,t:x.n,s:x.rel+(x.alias?` · ${x.alias}`:'')}))}]),tb:capO('compose')+cap([['pencil',1,'data-edit="person"'],['trash',1,'data-menu="pdel"']])+srchH(),html};
+}
+/* ---------- 画像 ---------- */
+function partRow(part){
+ if(part==='人生阶段'){const c=JJ.filter(j=>!j.to);return {id:part,t:part,s:`<b>${c.length} 段</b>${c.map(j=>j.n).join('、')}`}}
+ if(part==='身边的人')return {id:part,t:part,s:`<b>${PP.length} 人</b>${PP.map(p=>p.n).join('、')}`};
+ const off=e=>e.st==='off'?1:0;
+ const es=shownIn(part).sort((a,b)=>off(a)-off(b)||(b.pin||0)-(a.pin||0)||P(a.at)-P(b.at));return {id:part,t:part,s:`<b>${es.length} 条</b>${es.map(e=>e.t).join('、')}`};
+}
+function vPortrait(){
+ if(!st.sel)st.sel='偏好';
+ const secs=GROUPS.map(([g,parts])=>({h:g==='其他'?'':g,rows:parts.map(partRow)}));
+ const part=st.sel;let html;
+ if(part==='人生阶段'){html=`<div class="doc"><h1>人生阶段</h1><h3>当前</h3>${JJ.filter(j=>!j.to).map(j=>`<div class="it" data-go="j:${j.k}"><span>${j.n}：${j.bg}</span><span class="tg">${periodS(j)}</span></div>`).join('')}<h3>过去</h3>${JJ.filter(j=>j.to).map(j=>`<div class="it" data-go="j:${j.k}"><span>${j.n}</span><span class="tg">${periodS(j)}</span></div>`).join('')}</div>`}
+ else if(part==='身边的人'){html=`<div class="doc"><h1>身边的人</h1>${PP.map(p=>{const es=EN.filter(e=>e.person===p.n&&!gone(e));return `<div class="it" data-go="n:${p.n}"><span>${p.n}（${p.rel}${p.alias?`，别名${p.alias}`:''}）${es.length?'：'+es.map(e=>e.t).join('；'):''}</span><span class="tg"></span></div>`}).join('')}</div>`}
+ else{const inactive=e=>e.st==='off'?1:0;
+  let es=shownIn(part).sort((a,b)=>inactive(a)-inactive(b)||(b.pin||0)-(a.pin||0)||P(a.at)-P(b.at));
+  html=`<div class="doc"><h1>${part}</h1><div class="ents" style="margin-top:8px">${st.edit==='new'?entryEdit(null):''}${es.map(entryLine).join('')}</div></div>`}
+ const e=E[st.open];const on=!!e&&!gone(e)&&e.part===part;const req=part==='对 Agent 的要求';
+ const auto=part==='人生阶段'||part==='身边的人';
+ const tb=capO('compose',auto?'':'data-edit="new"')+cap([...(req?[['常驻',on],['停用',on]]:[]),['pencil',on,on?`data-edit="e:${e.k}"`:''],['trash',on,'data-menu="del"']])+`<div class="cap o" data-menu="part">${ic('more')}</div>`+srchH();
+ return {sub:`${portraitCount()} 条`,list:listHTML(secs),tb,html};
+}
+/* ---------- 心智模型 ---------- */
+function vModel(){
+ if(!st.sel)st.sel='0';
+ const v=VV[+st.sel];const t=P(v.at);const M=modelAt(t);
+ /* 旧版本标出那次改了什么：删掉的字加删除线，新加的字加粗；当前版本和"整理"的整篇重写不标 */
+ const hl=+st.sel===0||v.s.startsWith('整理')?[]:v.hl;
+ const none=`<div class="ph">—</div>`;
+ const isH=k=>hl.includes(k);
+ const mk=e=>isH(e.k)?`<span class="ins">${e.t}</span>`:e.t;
+ /* 依据可以是画像条目、阶段（J…）或身边的人（n:名字） */
+ const bHTML=basis=>(basis||[]).map(b=>b.startsWith('n:')?`<div>${lkN(b.slice(2))}　${(PP.find(p=>p.n===b.slice(2))||{}).rel||''}</div>`:E[b]?`<div>${lkP(E[b])}　${E[b].t}${stTxt(E[b])?`（${stTxt(E[b])}）`:''}</div>`:J[b]?`<div>${lkJ(J[b])}　${period(J[b])}</div>`:'').join('');
+ const li=(cls,k,inner,basis)=>{const open=st.open===k;const bh=open?bHTML(basis):'';return `<li class="${cls}${open?' open':''}" data-open="${k}">${inner}${bh?`<div class="x"><span class="k">依据</span><span>${bh}</span></div>`:''}</li>`};
+ const lastT=b=>b.h.filter(x=>P(x.at)<=t&&x.t).pop();
+ const bText=(b,bv)=>{if(!isH(b.id))return bv.t;const i=b.h.indexOf(bv),prev=b.h.slice(0,i).filter(x=>x.t).pop();return diffHTML(prev?prev.t:'',bv.t)};
+ const bk=({b,v:bv})=>{
+  if(bv.hidden)return isH(b.id)?`<div class="bk"><span class="del">${bv.prev.t}</span></div>`:`<div class="ph">1 段待重写</div>`;
+  const open=st.open===b.id;
+  return `<div class="bk${open?' open':''}" data-open="${b.id}">${bText(b,bv)}${open?`<div class="x"><span class="k">依据</span><span>${bv.b.map(k=>E[k]?`<div>${lkP(E[k])}　${E[k].t}${stTxt(E[k])?`（${stTxt(E[k])}）`:''}</div>`:J[k]?`<div><span class="lk" data-go="j:${k}">${k}</span>　${J[k].n}</div>`:'').join('')}</span><span class="k">更新</span><span>${AG[bv.by].n} · ${md(P(bv.at))} ${hm(P(bv.at))}</span></div>`:''}</div>`};
+ /* 这一版删掉的段：在原处加删除线 */
+ const agentSec=name=>{const bs=M.blocks[name]||[];const un=M.unint[name]||[];const uk='u:'+name,uo=st.open===uk;
+  const body=BL.filter(b=>b.sec===name).map(b=>{const x=bs.find(y=>y.b===b);return x?bk(x):isH(b.id)&&lastT(b)?`<div class="bk"><span class="del">${lastT(b).t}</span></div>`:''}).join('');
+  return `<h2>${name}</h2>${body}${un.length?`<div class="ph${uo?' open':''}" data-open="${uk}">${un.length} 条新内容未整合${uo?`<div class="x"><span class="k">条目</span><span>${un.map(e=>`<div>${lkP(e)}　${e.t}</div>`).join('')}</span></div>`:''}</div>`:''}${!body&&!un.length?none:''}`};
+ const cur=JJ.filter(j=>!j.to),past=JJ.filter(j=>j.to).sort((a,b)=>a.to<b.to?1:-1);
+ const ex=Object.entries(M.extra).sort((a,b)=>PARTORDER.indexOf(a[0])-PARTORDER.indexOf(b[0])).map(([p,n])=>`${p} ${n} 条`);
+ const html=`<div class="doc">
+  <h2 style="margin-top:0">对 Agent 的要求</h2><ul class="ml">${M.req.map(e=>li(e.pin?'p':'',e.k,(e.pin?pinI:'')+mk(e),[e.k])).join('')}</ul>
+  <h2>近期到期</h2>${M.soon.length?`<ul class="ml">${M.soon.map(s=>li('',s.k,`${md(s.d)}　${isH(s.k)?`<span class="ins">${soonText(s)}</span>`:soonText(s)}`,[s.k])).join('')}</ul>`:none}
+  ${agentSec('总览')}
+  <h2>你的情况</h2><ul class="ml">
+   ${li('','m_basic',basicLine(M,mk),M.basic.map(e=>e.k))}
+   ${li('','m_cur','当前阶段：'+cur.map(j=>`${j.n}（${j.from.slice(0,7)} 起）：${j.bg}`).join('；'),cur.map(j=>j.k))}
+   ${li('','m_past','过去：'+past.map(j=>`${j.n}（${j.from.slice(0,4)}–${j.to.slice(0,4)}）`).join('；'),past.map(j=>j.k))}
+   ${M.goals.length?li('','m_goal',goalLine(M,mk),M.goals.map(e=>e.k)):''}</ul>
+  <h2>身边的人</h2><ul class="ml">${M.ppl.map(x=>li('','m_'+x.p.n,pplLine(x,mk),['n:'+x.p.n,...x.es.map(e=>e.k)])).join('')}</ul>
+  ${agentSec('你的喜好')}${agentSec('你是什么样的人')}${agentSec('和你协作时')}
+  <div class="foot">画像里另有${ex.join('、')}；心智模型不够时，用 recall 带查询。</div></div>`;
+ const secs=[];VV.forEach((x,i)=>{const g=grp(P(x.at));let s=secs[secs.length-1];if(!s||s.h!==g){s={h:g,rows:[]};secs.push(s)}s.rows.push({id:String(i),t:x.s,s:`<b>${relT(P(x.at))}</b>${AG[x.by].n}`})});
+ return {sub:`${VV.length} 个版本`,list:listHTML(secs),tb:cap([['撤销',1,'data-menu="undo"']])+srchH(),html};
+}
+/* ---------- 最近写入 ---------- */
+/* 一次写入：场景 → 提取 → 心智模型 */
+const APPSEC=['对 Agent 的要求','近期到期','你的情况','身边的人'];
+function secOf(e){if(e.person)return '身边的人';const p=e.part;
+ if(p==='基本信息')return '你的情况';if(p==='目标与计划')return (P(e.exp)-P(e.at))/864e5<=14?'近期到期':'你的情况';
+ if(['偏好','兴趣与专长','习惯'].includes(p))return '你的喜好';if(['性格与思维方式','处事方式','价值观'].includes(p))return '你是什么样的人';
+ if(p==='沟通方式')return '和你协作时';if(p==='对 Agent 的要求')return '对 Agent 的要求';return null}
+function wInfo(s){
+ const t0=P(s.at),t1=new Date(t0.getTime()+15*60000);
+ const all=uniq(s.sc.flatMap(x=>x.to||[])).map(k=>E[k]).filter(Boolean);
+ const isNew=e=>P(e.at)>=t0&&P(e.at)<=t1;
+ const nw=all.filter(isNew),cf=all.filter(e=>!isNew(e)),ct=uniq(s.sc.flatMap(x=>x.ct||[])).map(k=>E[k]);
+ const secs=uniq([...nw.map(secOf),...(s.sc.some(x=>x.st)?['你的情况']:[])]).filter(Boolean);
+ return {nw,cf,ct,secs};
+}
+const mLabel={up:'已更新',pend:'<span class="dot"></span>待更新',none:'无需更新'};
+/* 这次写入让心智模型怎么变了：Agent 写的段给出改之前和改之后，程序搬运的节给出新加的那一行 */
+const SECORD=['对 Agent 的要求','近期到期','总览','你的情况','身边的人','你的喜好','你是什么样的人','和你协作时'];
+function wModel(s,w){
+ const t0=P(s.at),a0=+t0-5*60000,a1=+t0+15*60000,ch={},who={};
+ BL.forEach(b=>b.h.forEach((v,i)=>{const d=+P(v.at);if(d<a0||d>a1||v.by!==s.a)return;
+  const prev=b.h.slice(0,i).filter(x=>x.t).pop();
+  (ch[b.sec]=ch[b.sec]||[]).push(v.rm||v.hide?`<span class="del">${(prev||{}).t||''}</span>`:diffHTML(prev?prev.t:'',v.t));who[b.sec]=v.by}));
+ w.nw.filter(e=>!gone(e)&&APPSEC.includes(secOf(e))).forEach(e=>(ch[secOf(e)]=ch[secOf(e)]||[]).push(`<span class="ins">${e.t}</span>`));
+ const secs=uniq([...w.secs,...Object.keys(ch)]).sort((a,b)=>SECORD.indexOf(a)-SECORD.indexOf(b));
+ return secs.map(n=>{const tag=APPSEC.includes(n)?'App 已更新':who[n]?AG[who[n]].n+' 已更新':s.m==='pend'?'<span class="dot"></span>待更新':s.a==='you'?'已更新':AG[s.a].n+' 已更新';
+  return `<div class="it"><span>${n}</span><span class="tg">${tag}</span>${ch[n]?ch[n].map(h=>`<div class="dx">${h}</div>`).join(''):''}</div>`}).join('');
+}
+function vWrites(){
+ const W=SS.slice().reverse();
+ if(!st.sel)st.sel=W[0].at;
+ const secs=[];W.forEach(s=>{const g=grp(P(s.at));let sec=secs[secs.length-1];if(!sec||sec.h!==g){sec={h:g,rows:[]};secs.push(sec)}
+  const w=wInfo(s);sec.rows.push({id:s.at,t:`${AG[s.a].n} · ${s.ti}`,s:`<b>${relT(P(s.at))}</b>${s.imp?`导入 ${w.nw.length}${s.rej?` · 拒收 ${s.rej.length}`:''}`:`场景 ${s.sc.length} · 提取 ${w.nw.length+w.cf.length}`} · ${mLabel[s.m]}`})});
+ const s=SS.find(x=>x.at===st.sel)||W[0];const w=wInfo(s);
+ const er=(e,tag)=>`<div class="it" data-go="p:${e.k}"><span>${e.t}</span><span class="tg">${tag} ${e.id}</span></div>`;
+ const mh=wModel(s,w);
+ /* 导入按批次给结果：新增、拒收和原因（设计 4.9） */
+ const body=s.imp?`<h3>新增</h3>${w.nw.map(e=>er(e,gone(e)?stTxt(e):'新增')).join('')}
+  ${s.rej?`<h3>拒收</h3>${s.rej.map(([t,why])=>`<div class="it"><span>${t}</span><span class="tg">${why}</span></div>`).join('')}`:''}`
+  :`<h3>场景</h3>${s.sc.map(x=>`<div class="it" data-go="s:${x.k}"><span>${x.t}</span><span class="tg">${(x.ct||[]).map(k=>`反例 ${E[k].id} · `).join('')}${x.id}</span></div>`).join('')}
+  <h3>提取</h3>${w.nw.length+w.cf.length?w.nw.map(e=>er(e,gone(e)?stTxt(e):e.rep?'取代':'新建')).join('')+w.cf.map(e=>er(e,'印证')).join(''):`<div class="ph">0 条</div>`}`;
+ const html=`<div class="doc"><h1>${s.ti}</h1><div class="meta">${AG[s.a].n} · ${full(P(s.at))}${s.imp?` · ${w.nw.length+(s.rej||[]).length} 行`:''}</div>
+  ${body}
+  <h3>心智模型</h3>${mh||`<div class="ph">无需更新</div>`}</div>`;
+ return {sub:`${SS.length} 次`,list:listHTML(secs),tb:cap([[s.imp?'整批撤销':'撤销',1,'data-menu="undo"']])+srchH(),html};
+}
+/* ---------- 改动记录 ---------- */
+function vChanges(){
+ const L=CH;
+ if(!st.sel)st.sel=(L.find(c=>c.act==='删除')||L[0]).id;
+ const secs=[];L.forEach(c=>{const g=grp(P(c.at));let s=secs[secs.length-1];if(!s||s.h!==g){s={h:g,rows:[]};secs.push(s)}s.rows.push({id:c.id,t:chTitle(c),s:`<b>${relT(P(c.at))}</b>${c.act}${c.obj.sess&&!c.obj.sess.imp?'场景':''} · ${AG[c.who].n}`})});
+ const c=CH.find(x=>x.id===st.sel)||L[0];const o=c.obj;
+ const id=o.e?o.e.id:o.b?o.b.id:o.j?o.j.k:'';
+ const html=`<div class="doc"><h1>${c.act}</h1><div class="meta">${o.kind}${id?' · '+id:''}</div><div class="meta">${AG[c.who].n} · ${full(P(c.at))}</div>
+  <div class="kv">${o.sess?`<span class="k">内容</span><span>${o.sess.sc.map(x=>`<div>${lkS(x)}　${x.t}</div>`).join('')}</span>`:''}
+  ${c.before!=null&&c.before!==undefined?`<span class="k">改之前</span><span>${c.before}</span>`:''}
+  ${c.after!=null&&!o.sess?`<span class="k">改之后</span><span>${c.after}</span>`:''}
+  ${c.why?`<span class="k">理由</span><span>${c.why}</span>`:''}
+  ${c.side?`<span class="k">连带</span><span>${c.side}</span>`:''}</div></div>`;
+ const del=c.act==='删除';
+ return {sub:`${CH.length} 条`,list:listHTML(secs),tb:cap([['撤销',1,'data-menu="undo"'],['彻底删除',del,'data-sheet="purge"']])+srchH(),html};
+}
+/* ---------- 读取日志 ---------- */
+const rdWhat=r=>r.tool==='recall'?(r.q?'查画像':'读心智模型'):r.tool==='search_timeline'?'查时间线':'回执';
+const itemOf=k=>E[k]?{id:E[k].id,t:E[k].t,go:'p:'+k}:SC[k]?{id:SC[k].id,t:SC[k].t,go:'s:'+k,d:md(P(SC[k].s.at))}:null;
+function vReads(){
+ if(!st.sel)st.sel=RD.find(r=>r.tool==='search_timeline').id;
+ const secs=[];RD.forEach(r=>{const g=grp(P(r.at));let s=secs[secs.length-1];if(!s||s.h!==g){s={h:g,rows:[]};secs.push(s)}
+  s.rows.push({id:r.id,t:`${AG[r.a].n} · ${rdWhat(r)}`,s:`<b>${relT(P(r.at))}</b>${r.live?'<span class="dot"></span>':''}${r.q?r.q:r.items?r.items.map(k=>itemOf(k).id).join(' · '):'心智模型'}`})});
+ const r=RD.find(x=>x.id===st.sel);
+ const M=modelAt(P(r.at));const nb=Object.values(M.blocks).flat().filter(x=>!x.v.hidden).length;
+ /* 读心智模型的，点进去看当时那一版 */
+ const vi=VV.findIndex(x=>P(x.at)<=P(r.at));
+ const html=`<div class="doc"><h1>${rdWhat(r)}</h1><div class="meta"><span class="lk" data-go="a:${r.a}">${AG[r.a].n}</span> · ${full(P(r.at))}</div>
+  <div class="kv"><span class="k">工具</span><span>${r.tool}</span>${r.q?`<span class="k">查询</span><span>${r.q}${r.alt?`　${r.alt.join('　')}`:''}</span>`:''}
+  <span class="k">读到</span><span>${r.items?r.items.map(k=>{const x=itemOf(k);return `<div><span class="lk" data-go="${x.go}">${x.id}</span>　${x.d?x.d+'　':''}${x.t}</div>`}).join(''):`心智模型 · ${nb} 段`}</span>
+  ${!r.items&&vi>=0?`<span class="k">版本</span><span><span class="lk" data-go="v:${vi}">${full(P(VV[vi].at))}</span></span>`:''}</div></div>`;
+ return {sub:`${RD.length} 次`,list:listHTML(secs),tb:srchH(),html};
+}
+/* ---------- 接入 ---------- */
+/* 最近 30 天：会话数；新条目落进 Agent 写的节、需要它接着调 update_model 的次数和做到的次数；每周的否定、修改场景数除以会话数 */
+function runStat(a){
+ const ss=SS.filter(s=>s.a===a&&NOW-P(s.at)<=30*DAY);
+ const need=ss.filter(s=>wInfo(s).secs.some(x=>!APPSEC.includes(x)));
+ const weeks=[2,1,0].map(w=>{const a0=+NOW-(w+1)*7*DAY,a1=+NOW-w*7*DAY,ws=SS.filter(s=>s.a===a&&+P(s.at)>a0&&+P(s.at)<=a1);
+  const fix=ws.flatMap(s=>s.sc).filter(x=>x.kind==='否定'||x.kind==='修改').length;return ws.length?String(Math.round(fix/ws.length*100)/100):'—'});
+ return {n:ss.length,need:need.length,up:need.filter(s=>s.m==='up').length,weeks};
+}
+function vAccess(){
+ if(!st.sel)st.sel='codex';
+ const rows=[{id:'codex',t:'Codex',s:'可读写'},{id:'ds',t:'DeepSeek Harness',s:'可读写'},{id:'cursor',t:'Cursor',s:'<span class="dot"></span>待批准'},{id:'trae',t:'Trae',s:'已拒绝'}];
+ const a=AG[st.sel];let html;
+ if(st.sel==='cursor'){html=`<div class="doc"><h1>Cursor</h1><div class="meta">${a.prog}</div><div class="kv"><span class="k">状态</span><span>待批准</span><span class="k">请求</span><span>${full(P(a.req))}</span></div></div>`}
+ /* 拒绝过的：这次什么都没拿到；下次连接还会弹批准窗口，这里也能直接批准（设计 5.2） */
+ else if(st.sel==='trae'){html=`<div class="doc"><h1>Trae</h1><div class="meta">${a.prog}</div><div class="kv"><span class="k">状态</span><span>已拒绝</span><span class="k">请求</span><span>${full(P(a.req))}</span><span class="k">拒绝</span><span>${full(P(a.no))}</span></div></div>`}
+ else{const S=STAT[st.sel],X=runStat(st.sel);const lastR=RD.filter(r=>r.a===st.sel)[0],lastW=SS.filter(s=>s.a===st.sel).slice(-1)[0];
+  const frac=(k,n)=>`${k/n<.8?'<span class="dot"></span>':''}${k} / ${n}`;
+  html=`<div class="doc"><h1>${a.n}</h1><div class="meta">${a.prog}</div>
+  <div class="form"><div class="fr2"><span>能读</span><span class="toggle"></span></div><div class="fr2"><span>能写</span><span class="toggle"></span></div></div>
+  <div class="kv"><span class="k">批准</span><span>${md(P(a.ok))}</span><span class="k">最近读取</span><span>${full(P(lastR.at))}</span><span class="k">最近写入</span><span>${full(P(lastW.at))}</span></div>
+  <div class="hr" style="margin-top:14px"></div>
+  <div class="kv"><span class="k">统计</span><span>最近 30 天 · ${X.n} 次会话</span>
+  <span class="k">开场读取</span><span>${frac(S.rd,X.n)}</span>
+  <span class="k">变动后更新</span><span>${frac(X.up,X.need)}</span>
+  <span class="k">被纠正</span><span>${X.weeks.join(' → ')} 次/会话（按周）</span>
+  <span class="k">拒收</span><span>${S.rej}</span></div></div>`}
+ return {sub:'4 个',list:listHTML([{rows}]),tb:(st.sel==='cursor'?cap([['拒绝',1],['批准',1]]):st.sel==='trae'?cap([['批准',1,'data-sheet="approve"']]):cap([['暂停',1],['撤销授权',1]]))+srchH(),html};
+}
+const VF={timeline:vTimeline,stages:vStages,people:vPeople,portrait:vPortrait,model:vModel,writes:vWrites,changes:vChanges,reads:vReads,access:vAccess};
+
+/* ========= 叠层 ========= */
+/* 撤销前先列出：会撤销的，和之后又改过、要跳过的；跳过的附上后来那次改动（设计 4.7） */
+function laterOfE(e){
+ if(e.st==='old'){const n=EN.find(x=>x.rep===e.k);return n?{t:`后来被 ${n.id} 取代（${md(P(n.at))}）`,c:CH.find(c=>c.obj.e===n&&c.act==='取代')}:null}
+ if(e.st==='del')return {t:`后来被你删除（${md(P(e.stAt))}）`,c:CH.find(c=>c.obj.e===e&&c.act==='删除')};
+ return null}
+function laterOfB(b,at){const n=b.h.find(v=>P(v.at)>P(at));if(!n)return null;
+ return {t:`后来${n.rm?'被删掉':n.hide?'被隐掉':'又改写'}（${md(P(n.at))}）`,c:CH.find(c=>c.obj.b===b&&c.at===n.at)}}
+function undoPlan(){
+ const U=[],K=[];
+ const addE=e=>{const l=laterOfE(e);(l?K:U).push({n:e.id,t:e.t,l})};
+ const addB=(b,at)=>{const l=laterOfB(b,at),v=b.h.find(x=>x.at===at)||{};const prev=b.h.filter(x=>P(x.at)<P(at)&&x.t).pop()||{};(l?K:U).push({n:`${b.sec} · ${b.id}`,t:v.t||prev.t||'',l})};
+ if(st.v==='writes'){const s=SS.find(x=>x.at===st.sel)||SS[SS.length-1],w=wInfo(s);
+  if(!s.imp)s.sc.forEach(x=>U.push({n:x.id,t:x.t}));
+  w.nw.forEach(addE);
+  const t0=+P(s.at);BL.forEach(b=>b.h.forEach(v=>{const d=+P(v.at);if(d>=t0-3e5&&d<=t0+9e5&&v.by===s.a)addB(b,v.at)}))}
+ if(st.v==='changes'){const c=CH.find(x=>x.id===st.sel)||CH[0],o=c.obj;
+  if(o.sess)o.sess.sc.forEach(x=>U.push({n:x.id,t:x.t}));
+  else if(o.e){if(c.act==='删除'||c.act==='停用'||c.act==='设为常驻')U.push({n:o.e.id,t:o.e.t});else addE(o.e)}
+  else if(o.b)addB(o.b,c.at);
+  else U.push({n:o.j?o.j.k:'身边的人',t:o.j?o.j.n:o.p.n})}
+ if(st.v==='model'){const v=VV[+st.sel||0];
+  v.hl.forEach(k=>{if(BI[k])addB(BI[k],(BI[k].h.find(x=>x.at===v.at)||BI[k].h.filter(x=>P(x.at)<=P(v.at)).pop()).at);else if(E[k])U.push({n:secOf(E[k])||'心智模型',t:E[k].t})})}
+ return {U,K};
+}
+function menus(){
+ if(st.menu==='part')return `<div class="menu"><div class="mi">以后不要写这一部分</div><div class="mi">数量上限<span class="r">不限 ›</span></div></div>`;
+ if(st.menu==='list')return `<div class="menu"><div class="mi" data-sheet="export">导出…</div><div class="mi" data-sheet="restore">导回…</div></div>`;
+ if(st.menu==='undo'){const {U,K}=undoPlan();
+  const row=x=>`<div class="q"><span class="n">${x.n}</span>　${x.t}${x.l&&x.l.c?`<br><span class="lk" data-go="c:${x.l.c.id}">${x.l.t}</span>`:x.l?`<br>${x.l.t}`:''}</div>`;
+  return `<div class="menu pp" data-keep="1"><div class="pv sc">${U.length?`<div class="k">会撤销</div>${U.map(row).join('')}`:''}${K.length?`<div class="k">跳过：之后又改过</div>${K.map(row).join('')}`:''}</div><div class="btns">${U.length?`<span class="btn pri" data-close="1">${K.length?`撤销其余 ${U.length} 项`:'撤销'}</span>`:`<span class="btn" data-close="1">好</span>`}</div></div>`}
+ /* 保存前先列出后果：改了被心智模型引用的条目，引用它的段隐掉、App 搬运的那一行跟着改（设计 4.7、6.6） */
+ if(st.menu==='save'&&st.edit&&st.edit.startsWith('e:')){const a=affectedBy(E[st.edit.slice(2)]);
+  const h=(a.hide.length?`<div class="k">会隐掉</div>${a.hide.map(b=>`<div class="q"><span class="n">${b.sec} · ${b.id}</span><br>${b.t}</div>`).join('')}`:'')+(a.drop.length?`<div class="k">App 会跟着改</div>${a.drop.map(d=>`<div class="q"><span class="n">${d.sec}</span>　${d.t}</div>`).join('')}`:'');
+  return `<div class="menu pp" data-keep="1"><div class="pv">${h}</div><div class="btns"><span class="btn pri" data-save="1">保存</span></div></div>`}
+ /* 联系人改名：旧名字留作别名（设计 2.4） */
+ if(st.menu==='psave'){const p=PP.find(x=>x.n===st.sel);
+  return `<div class="menu pp" data-keep="1"><div class="pv"><div class="k">旧名字留作别名</div><div class="q">${p.n}</div></div><div class="btns"><span class="btn pri" data-save="1">保存</span></div></div>`}
+ /* 删掉一个人：关于他的条目一起删，心智模型的名单里去掉他；场景不动（设计 2.4） */
+ if(st.menu==='pdel'){const p=PP.find(x=>x.n===st.sel);if(!p)return '';const es=EN.filter(e=>e.person===p.n&&!gone(e));const mx=modelAt(NOW).ppl.find(x=>x.p.n===p.n);
+  return `<div class="menu pp" data-keep="1"><div class="pv">${es.length?`<div class="k">会一起删除</div>${es.map(e=>`<div class="q"><span class="n">${e.id}</span>　${e.t}</div>`).join('')}`:''}${mx?`<div class="k">会去掉</div><div class="q"><span class="n">身边的人</span>　${pplLine(mx)}</div>`:''}</div><div class="btns"><span class="btn pri" data-close="1">删除${p.n}</span></div></div>`}
+ /* 删除的弹层绑定点开它时的那一条；先列出心智模型里会变的，再动手。点别处会关掉 */
+ if(st.menu==='del'){const k=st.mf||st.open;
+  const pv=SC[k]?pvHTML(sceneDel(SC[k])):E[k]?pvHTML(affectedBy(E[k])):'';if(!SC[k]&&!E[k])return '';
+  return `<div class="menu pp" data-keep="1">${pv}<div class="btns"><span class="btn pri" data-close="1">删除</span></div></div>`}
+ return '';
+}
+function sheetExport(){return `<div class="dim"></div><div class="sheet"><div class="tt2">导出</div>
+ <div class="rb on"><i></i>完整迁移<span>JSONL</span></div><div class="rb"><i></i>阅读副本<span>Markdown</span></div>
+ <div class="tx">导出的文件是明文。</div>
+ <div class="btns"><span class="btn" data-close="1">取消</span><span class="btn pri" data-close="1">导出…</span></div></div>`}
+function sheet(){const a=AG[st.v==='access'&&AG[st.sel]&&AG[st.sel].req?st.sel:'cursor'];return `<div class="dim"></div><div class="sheet"><div class="hd">${APPICON}<div><div class="tt">${a.n} 请求接入</div><div class="ss">${a.prog}</div></div></div>
+ <div class="cbs"><div class="cb"><i>${ic('check')}</i><span>能读<span class="r">心智模型；要查时，查画像和时间线</span></span></div><div class="cb"><i>${ic('check')}</i><span>能写<span class="r">新记场景、条目和人生阶段；同时能读的，还能改、忘记已有的，更新心智模型</span></span></div></div>
+ <div class="tx">允许读，就是把心智模型，包括对你性格的总结、身边的人和健康注意事项，交给 ${a.n} 和它背后的模型服务商。</div>
+ <div class="btns"><span class="btn" data-close="1">拒绝</span><span class="btn pri" data-close="1">批准</span></div></div>`}
+/* 导回完整迁移：整库替换，先备份当前的库（设计 7.2） */
+function sheetRestore(){return `<div class="dim"></div><div class="sheet"><div class="tt2">导回完整迁移</div>
+ <div class="fr3"><span>文件</span><span class="pop">Hummingbird 2026-12-01.jsonl${ic('chev')}</span></div>
+ <div class="kvs"><span class="k">替换</span><span>当前的整个记忆库：时间线、人生阶段、身边的人、画像、心智模型和它们的历史</span><span class="k">先备份</span><span>当前的库存到 ~/Documents/Hummingbird 备份</span><span class="k">不带</span><span>接入批准。导回后，每个 Agent 都要重新批准</span></div>
+ <div class="btns"><span class="btn" data-close="1">取消</span><span class="btn pri" data-close="1">备份并导回</span></div></div>`}
+/* 空库的"接入 Agent" */
+function sheetConnect(){return `<div class="dim"></div><div class="sheet"><div class="tt2">接入 Agent</div>
+ <div class="tx" style="margin-top:0">对你的 Agent 说：</div>
+ <div class="say"><span>接入我的 Hummingbird 记忆库</span><span class="btn">拷贝</span></div>
+ <div class="wait">等待连接…</div>
+ <div class="btns"><span class="btn" data-close="1">完成</span></div></div>`}
+/* 彻底删除前写清管得到哪里（设计 4.7） */
+function purgeAlert(){return `<div class="dim"></div><div class="alert w">${APPICON}<b>彻底删除这一条？</b>
+ <div class="kvs"><span class="k">清掉</span><span>这一条和它的旧版，改动记录和心智模型旧版里的原文</span><span class="k">删不到</span><span>备份里的副本（5 周内轮换掉），导出的文件，Agent 已经读到的</span><span class="k">留下</span><span>一个指纹：还原不出原文，只用来挡住 Agent 把同一句原样写回来。拿到数据库的人能拿一句猜测去试，确认你是否删过它</span></div>
+ <div class="btns"><span class="btn" data-close="1">取消</span><span class="btn pri" data-close="1">彻底删除</span></div></div>`}
+function settingsWin(){const tab=st.settings;const tabs=[['general','通用','gear'],['record','记录','rec'],['data','数据','disk']];
+ let bd='';
+ if(tab==='general')bd=`<div class="fr"><span>语言</span><span class="pop">简体中文${ic('chev')}</span></div><div class="fr"><span>自动检查更新</span><span class="toggle"></span></div>`;
+ if(tab==='record')bd=`<div class="fr"><span>暂停读写</span><span class="toggle${st.pz?'':' off'}" data-pz="1"></span></div>
+  <div class="sgh">不要记</div><div class="chips"><span class="chip">工资</span><span class="chip">体检报告</span><span class="chip">前任</span><span class="chip add">＋</span></div>
+  <div class="fr" style="border-top:1px solid var(--sep)"><span>敏感特征关键词</span><span class="pop">编辑…</span></div>`;
+ if(tab==='data')bd=`<div class="fr"><span>备份</span><span class="pop">每周${ic('chev')}</span></div><div class="fr"><span>备份位置</span><span class="v">~/Documents/Hummingbird 备份</span></div><div class="fr"><span>保留</span><span class="v">最近 5 份</span></div><div class="fr"><span>导出</span><span class="pop">JSONL / Markdown${ic('chev')}</span></div><div class="fr"><span>数据位置</span><span class="v">~/Library/Application Support/Hummingbird</span></div>`;
+ return `<div class="swin"><div class="bar"><div class="tls"><i></i><i></i><i></i></div>${tabs.map(([k,n,i])=>`<div class="tab${k===tab?' on':''}" data-tab="${k}">${ic(i)}<span>${n}</span></div>`).join('')}</div><div class="bd">${bd}</div></div>`}
+function menubar(){const today=SS.filter(s=>dd(P(s.at),NOW)===0).slice().reverse();
+ return `<div class="mbar"><b>Hummingbird</b><span>文件</span><span>编辑</span><span>显示</span><span>窗口</span><span>帮助</span><span class="sp"></span>
+ <span class="st on${st.pz?' pz':''}">${BIRD}<span>${today.length}</span></span>${ic('wifi')}<span>12月15日 周二 下午4:05</span></div>
+ <div class="mdrop">${RD.filter(r=>r.live).map(r=>`<div class="live" data-go="r:${r.id}"><span class="dot"></span>${AG[r.a].n} 正在查你的时间线</div>`).join('')}<div class="ms"></div>
+ <div class="mh">新写入</div>${today.map(s=>`<div class="mi" data-go="w:${s.at}"><span class="l">${AG[s.a].n} · ${s.ti}</span><span class="r">${hm(P(s.at))}</span></div>`).join('')}
+ <div class="ms"></div><div class="mi" data-pz="1">${st.pz?'恢复读写':'暂停读写'}</div><div class="mi">打开 Hummingbird</div><div class="ms"></div><div class="mi">设置…<span class="r">⌘,</span></div><div class="mi">退出<span class="r">⌘Q</span></div></div>`}
+function firstAlert(){return `<div class="dim"></div><div class="alert">${APPICON}<b>自动检查更新？</b><div class="btns"><span class="btn" data-close="1">不检查</span><span class="btn pri" data-close="1">检查</span></div></div>`}
+
+/* ========= 渲染 ========= */
+const ZERO={timeline:'0 条',stages:'0 段',people:'0 人',portrait:'0 条',model:'0 个版本',writes:'0 次',changes:'0 条',reads:'0 次',access:'0 个'};
+/* 侧栏：窗口窄于 960px 时自动收起，也可以手动收起、展开 */
+const sideHidden=()=>st.ns===1||(st.ns===0&&innerWidth<960);
+function render(){
+ const c=counts(),ns=sideHidden();
+ const sbtn=`<div class="gl" data-ns="1">${ic('side')}</div>`;
+ const side=ns?`<div class="lead"><div class="tls"><i></i><i></i><i></i></div>${sbtn}</div>`:`<div class="sb"><div class="tls"><i></i><i></i><i></i></div><div class="sbtn"><div class="gl${st.pz?' pz':''}" data-pz="1" title="${st.pz?'恢复读写':'暂停读写'}">${ic(st.pz?'play':'pause')}</div>${sbtn}</div>
+  <div class="sbl">${SIDE.map(([h,vs])=>`<div class="sbh">${h}</div>${vs.map(v=>`<div class="sbr${st.v===v?' on':''}" data-v="${v}">${ic(VIEWS[v][1])}<span class="n">${VIEWS[v][0]}</span><span class="c">${c[v]||''}</span></div>`).join('')}`).join('')}</div></div>`;
+ /* 两栏的视图（人生阶段）：视图名放在工具栏左边 */
+ const wideTb=(sub,tb,back='')=>`<div class="tb">${back}<div class="vh"><div class="t">${VIEWS[st.v][0]}</div><div class="s">${sub}</div></div><div class="cap o" data-menu="list">${ic('more')}</div><span style="flex:1"></span>${tb}</div>`;
+ let lc='',dc;
+ if(st.first){
+  const tb0=`${capO('compose')}${cap([['pencil',0],['trash',0]])}${srchH()}`;
+  if(st.v==='stages')dc=`<div class="dt wide">${wideTb(ZERO[st.v],tb0)}</div>`;
+  else{
+   lc=`<div class="ls"><div class="lh"><div class="t">${VIEWS[st.v][0]}</div><div class="s">${ZERO[st.v]}</div><div class="gl" data-menu="list">${ic('more')}</div></div></div>`;
+   /* 空库：只有接入 Agent。别家的记忆由接上的 Agent 导入（设计 4.9） */
+   dc=`<div class="dt"><div class="tb">${tb0}</div>${st.v==='timeline'?'<div class="paths"><span class="btn pri" data-sheet="connect">接入 Agent</span></div>':''}</div>`;
+  }
+ }else{
+  const r=VF[st.v]();
+  const back=BACK.length?`<div class="cap o" data-back="1">${ic('back')}</div>`:'';
+  if(st.q){lc=`<div class="ls"><div class="lh"><div class="t">搜索</div><div class="s">全部</div></div><div class="lb">${searchList()}</div></div>`;
+   dc=`<div class="dt"><div class="tb">${back}${r.tb}</div><div class="db">${r.html}</div></div>`}
+  else if(r.wide)dc=`<div class="dt wide">${wideTb(r.sub,r.tb,back)}<div class="gp">${r.gp}</div><div class="db">${r.html}</div></div>`;
+  else{
+   lc=`<div class="ls"><div class="lh"><div class="t">${VIEWS[st.v][0]}</div><div class="s">${r.sub}</div><div class="gl" data-menu="list">${ic('more')}</div></div><div class="lb">${r.list}</div></div>`;
+   dc=`<div class="dt"><div class="tb">${back}${r.tb}</div><div class="db">${r.html}</div></div>`;
+  }
+ }
+ const SHEETS={approve:sheet,export:sheetExport,restore:sheetRestore,connect:sheetConnect,purge:purgeAlert};
+ const over=menus()+(SHEETS[st.sheet]?SHEETS[st.sheet]():'')+(st.first===1?firstAlert():'');
+ const desk=document.getElementById('desk');
+ const lb0=desk.querySelector('.lb'),db0=desk.querySelector('.db'),gp0=desk.querySelector('.gp'),same=st.v===lastV;
+ const keep={lb:same&&lb0?lb0.scrollTop:0,db:same&&st.sel===lastSel&&db0?db0.scrollTop:0,gp:same&&gp0?gp0.scrollTop:0};
+ desk.className=st.mb?'mb':'';
+ desk.innerHTML=`<div class="win${ns?' ns':''}">${side}${lc}${dc}${over}</div>${st.settings?settingsWin():''}${st.mb?menubar():''}`;
+ const lb=desk.querySelector('.lb'),db=desk.querySelector('.db'),gp=desk.querySelector('.gp');
+ if(gp)gp.scrollTop=keep.gp;
+ if(RESTORE){if(lb)lb.scrollTop=RESTORE.lb;if(db)db.scrollTop=RESTORE.db;RESTORE=null}
+ else{
+  if(lb)lb.scrollTop=keep.lb;if(db)db.scrollTop=keep.db;
+  const into=(el,box,f,off=56)=>{if(!el||!box)return;const r=el.getBoundingClientRect(),b=box.getBoundingClientRect(),top=b.top+off;if(r.top<top||r.bottom>b.bottom-8)box.scrollTop+=r.top-top-(b.bottom-top)*f};
+  into(desk.querySelector('.lb .row.on'),lb,.35);
+  into(desk.querySelector('.gp .gr.on'),gp,.3,0);
+  into(desk.querySelector('.db .open')||(st.v==='model'&&desk.querySelector('.db .ins, .db .del')),db,.28,gp?0:56);
+ }
+ /* 弹层放在按钮下面，超出窗口右边时往左挪，下面放不下时放到按钮上面 */
+ const mbtn=st.menu&&desk.querySelector(`[data-menu="${st.menu}"],[data-anchor="${st.menu==='psave'?'save':st.menu}"]`),menu=desk.querySelector('.menu');
+ if(mbtn&&menu){const w=desk.querySelector('.win').getBoundingClientRect(),r=mbtn.getBoundingClientRect();menu.style.left=Math.max(8,Math.min(r.left-w.left,w.width-menu.offsetWidth-8))+'px';const below=r.bottom-w.top+6;menu.style.top=(below+menu.offsetHeight>w.height-8&&r.top-w.top-6-menu.offsetHeight>=8?r.top-w.top-6-menu.offsetHeight:below)+'px'}
+ const sti=desk.querySelector('.mbar .st'),drop=desk.querySelector('.mdrop');
+ if(sti&&drop){drop.style.left=Math.min(sti.getBoundingClientRect().left-5,desk.clientWidth-drop.offsetWidth-6)+'px'}
+ if(qFocus){const qi=desk.querySelector('[data-q]');if(qi){qi.focus();qi.setSelectionRange(qi.value.length,qi.value.length)}qFocus=false}
+ if(st.edit&&st.edit!==lastEdit&&!st.menu){const f=desk.querySelector('.ed textarea, .kv input.in');if(f){f.focus();f.setSelectionRange(f.value.length,f.value.length)}}
+ lastV=st.v;lastSel=st.sel;lastEdit=st.edit;
+ writeHash();
+}
+let lastV=null,lastSel=null,lastEdit=null;
+
+/* ========= 交互 ========= */
+/* 从链接跳到别处前，记下原来的视图、选中项、展开项和滚动位置，工具栏最左边出现返回按钮 */
+function go(t){
+ const i=t.indexOf(':'),k=t.slice(0,i),v=t.slice(i+1);
+ const lb=document.querySelector('.lb'),db=document.querySelector('.db');
+ BACK.push({v:st.v,sel:st.sel,open:st.open,lb:lb?lb.scrollTop:0,db:db?db.scrollTop:0});if(BACK.length>30)BACK.shift();
+ if(k==='p'){let e=E[v];
+  /* 已删除的条目落到改动记录里删除它的那一条；已被取代的落到取代它的当前条目 */
+  if(e.st==='del'){st.v='changes';st.sel=CH.find(c=>c.obj.e===e&&c.act==='删除').id;st.open=null}
+  else{if(e.st==='old')e=EN.find(x=>x.rep===e.k)||e;if(e.person){st.v='people';st.sel=e.person}else{st.v='portrait';st.sel=e.part}st.open=e.k}}
+ if(k==='s'){st.v='timeline';st.sel=dk(P(SC[v].s.at));st.open=v}
+ if(k==='j'){st.v='stages';st.sel=v;st.open=null}
+ if(k==='n'){st.v='people';st.sel=v;st.open=null}
+ if(k==='d'){st.v='timeline';st.sel=v;st.open=null}
+ if(k==='v'){st.v='model';st.sel=v;st.open=null}
+ /* m：当前心智模型里的某段或某一行；a：某个 Agent 的接入页；r：读取日志里的某一次 */
+ if(k==='m'){st.v='model';st.sel='0';st.open=v||null}
+ if(k==='a'){st.v='access';st.sel=v;st.open=null}
+ if(k==='r'){st.v='reads';st.sel=v;st.open=null}
+ if(k==='w'){st.v='writes';st.sel=v;st.open=null}
+ if(k==='c'){st.v='changes';st.sel=v;st.open=null}
+ st.menu=null;st.mf=null;st.sheet=null;st.mb=0;st.edit=null;lastV=null;render();
+}
+const closeMenu=()=>{st.menu=null;st.mf=null};
+document.addEventListener('click',ev=>{
+ const g=ev.target.closest('[data-go]');if(g){go(g.dataset.go);return}
+ /* 就地编辑：开始、取消、保存。保存有后果时先弹出列出来，再点一次才保存 */
+ if(ev.target.closest('[data-q]'))return;
+ const qx=ev.target.closest('[data-qx]');if(qx){st.q=null;st.qm=null;if(SQ0){st.v=SQ0.v;st.sel=SQ0.sel;st.open=SQ0.open;BACK.length=SQ0.bl;SQ0=null}render();return}
+ const qm=ev.target.closest('[data-qm]');if(qm){st.qm=qm.dataset.qm;render();return}
+ const ed=ev.target.closest('[data-edit]');if(ed){for(const k in EDV)delete EDV[k];st.edit=ed.dataset.edit;closeMenu();render();return}
+ const cc=ev.target.closest('[data-cancel]');if(cc){for(const k in EDV)delete EDV[k];st.edit=null;closeMenu();render();return}
+ const sv2=ev.target.closest('[data-save]');if(sv2){
+  if(!st.menu&&st.edit&&st.edit.startsWith('e:')){const a=affectedBy(E[st.edit.slice(2)]);if(a.hide.length||a.drop.length){st.menu='save';render();return}}
+  if(!st.menu&&st.edit==='person'&&EDV.n!==undefined&&EDV.n.trim()&&EDV.n.trim()!==st.sel){st.menu='psave';render();return}
+  for(const k in EDV)delete EDV[k];st.edit=null;closeMenu();render();return}
+ const bb=ev.target.closest('[data-back]');if(bb){const s=BACK.pop();if(s){st.v=s.v;st.sel=s.sel;st.open=s.open;st.sheet=null;closeMenu();RESTORE={lb:s.lb,db:s.db};lastV=null;render()}return}
+ const pz=ev.target.closest('[data-pz]');if(pz){st.pz=st.pz?0:1;render();return}
+ const nb=ev.target.closest('[data-ns]');if(nb){st.ns=sideHidden()?2:1;render();return}
+ const sv=ev.target.closest('[data-v]');if(sv){BACK.length=0;st.v=sv.dataset.v;st.sel=null;st.open=null;st.sheet=null;st.edit=null;closeMenu();render();return}
+ const sl=ev.target.closest('[data-sel]');if(sl){st.sel=sl.dataset.sel;st.open=null;st.edit=null;closeMenu();st.sheet=(st.v==='access'&&st.sel==='cursor')?'approve':null;render();return}
+ const op=ev.target.closest('[data-open]');if(op){st.open=st.open===op.dataset.open?null:op.dataset.open;st.edit=null;closeMenu();render();return}
+ const cl=ev.target.closest('[data-close]');if(cl){st.sheet=null;closeMenu();if(st.first===1)st.first=2;render();return}
+ if(ev.target.closest('[data-keep]'))return;
+ const sh=ev.target.closest('[data-sheet]');if(sh){st.sheet=sh.dataset.sheet;closeMenu();render();return}
+ const mn=ev.target.closest('[data-menu]');if(mn){st.menu=st.menu===mn.dataset.menu?null:mn.dataset.menu;st.mf=st.menu==='del'?st.open:null;render();return}
+ const tb=ev.target.closest('[data-tab]');if(tb){st.settings=tb.dataset.tab;render();return}
+ if(st.menu){closeMenu();render()}
+});
+document.addEventListener('input',ev=>{const f=ev.target.dataset&&ev.target.dataset.f;if(f)EDV[f]=ev.target.value;
+ /* 开始搜索时记下原来的视图，清空时回去 */
+ if(ev.target.dataset&&ev.target.dataset.q){const v=ev.target.value;if(!st.q&&v)SQ0={v:st.v,sel:st.sel,open:st.open,bl:BACK.length};st.q=v||null;st.qm=null;
+  if(!v&&SQ0){st.v=SQ0.v;st.sel=SQ0.sel;st.open=SQ0.open;BACK.length=SQ0.bl;SQ0=null}qFocus=true;render()}});
+addEventListener('resize',()=>{if(st.ns===0)render()});
+readHash();render();
+</script>
+</body>
+</html>

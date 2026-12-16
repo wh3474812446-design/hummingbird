@@ -14,7 +14,7 @@
 
 | 顺序 | 产品 | 目录 | 职责 |
 | --- | --- | --- | --- |
-| 1 | **记忆接口与管理机制** | `memory-interface/` | 核心产品，可独立使用。一款像备忘录、带个人终生时间线的本地 App，管理关于用户本人的记忆，统一处理读取、写入、修正、删除、迁移和访问授权。经授权的 Agent 可以接入同一份记忆。设计见 [`DESIGN.md`](memory-interface/DESIGN.md)，架构图见 [`architecture.png`](memory-interface/architecture.png)。 |
+| 1 | **记忆接口与管理机制** | `memory-interface/` | 核心产品，可独立使用。一款像备忘录、带个人终生时间线的本地 App，管理关于用户本人的记忆，统一处理读取、写入、修正、删除、迁移和访问授权。经授权的 Agent 可以接入同一份记忆。设计见 [`DESIGN.md`](memory-interface/DESIGN.md)，架构图见 [`architecture.png`](memory-interface/architecture.png)，原型见 [`prototype/`](memory-interface/prototype/)（能点击的 HTML 和 35 张截图）。 |
 | 2 | **个人 Agent 电脑端** | `desktop-agent/` | 适配记忆接口。在桌面上处理任务时读取用户的心智模型，把看到的反馈、决定和用户讲起的事写进记忆库。和第三方 Agent 走同一套公开接口，不开后门。 |
 | 3 | **个人 Agent 手机端** | `mobile-agent/` | 以 Muse App 的随身个人 Agent 体验为参考。使用同一套记忆接口，在手机上补记经历、查询过去的记录。 |
 | 4 | **蜂鸟机器人** | `hardware/` | 作为新的采集和交互端接入同一套记忆接口，继续使用用户在软件阶段积累的记忆。 |

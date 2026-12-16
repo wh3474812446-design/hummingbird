@@ -1,0 +1,26 @@
+[package]
+name = "hummingbird-bridge"
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-only"
+publish = false
+
+[[bin]]
+name = "hummingbird-bridge"
+path = "src/main.rs"
+required-features = ["stdio"]
+
+[features]
+default = ["stdio"]
+stdio = ["dep:rmcp", "dep:tokio"]
+
+[dependencies]
+libc = "0.2"
+sha2 = "0.10"
+serde_json = "1"
+serde = { version = "1", features = ["derive"] }
+rmcp = { version = "3.14", default-features = false, features = ["server", "transport-io"], optional = true }
+tokio = { version = "1", features = ["rt", "macros"], optional = true }
+
+tempfile = "3"
+
