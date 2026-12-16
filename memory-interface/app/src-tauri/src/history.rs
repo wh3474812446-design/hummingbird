@@ -453,12 +453,15 @@ fn restore_conflicts(
 ) -> Vec<(String, String)> {
     let scenes: HashSet<_> = s.scenes.iter().map(|x| x.id.as_str()).collect();
     let items: HashSet<_> = s.items.iter().map(|p| p.id.as_str()).collect();
-    let names: HashSet<_> = s
+    let contacts: BTreeMap<_, _> = s
         .people
         .iter()
         .filter(|c| c.status == "当前")
-        .flat_map(|c| std::iter::once(&c.name).chain(&c.aliases))
-        .map(String::as_str)
+        .flat_map(|c| {
+            std::iter::once(&c.name)
+                .chain(&c.aliases)
+                .map(move |name| (name, &c.id))
+        })
         .collect();
     let missing_source = |id: &str, sid: &str| match last_change(s, sid, true) {
         "" => format!("跳过 {id}，来源场景 {sid} 已不在库中"),
@@ -481,11 +484,23 @@ fn restore_conflicts(
                 Some(missing_source(id, sid))
             } else if let Some(pid) = p.derived.iter().find(|k| !items.contains(k.as_str())) {
                 Some(format!("跳过 {id}，归纳依据 {pid} 已不在库中"))
-            } else if in_use(&p.status)
-                && !p.person.is_empty()
-                && !names.contains(p.person.as_str())
-            {
-                Some(format!("跳过 {id}，{} 已不在身边的人列表中", p.person))
+            } else if in_use(&p.status) && !p.person.is_empty() {
+                // Names can be reused. Check the same contact ID before the change being undone.
+                match contacts.get(&p.person) {
+                    None => Some(format!("跳过 {id}，{} 已不在身边的人列表中", p.person)),
+                    Some(cid) => {
+                        let same_contact = before_change(s, start, index, cid).is_some_and(|c| {
+                            c["status"] == "当前"
+                                && (c["name"] == p.person
+                                    || c["aliases"].as_array().is_some_and(|names| {
+                                        names.iter().any(|name| name == &p.person)
+                                    }))
+                        });
+                        (!same_contact).then(|| {
+                            format!("跳过 {id}，无法确认现在的{}（{cid}）是原联系人", p.person)
+                        })
+                    }
+                }
             } else {
                 None
             }

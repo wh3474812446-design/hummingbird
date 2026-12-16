@@ -2213,3 +2213,49 @@ fn review10_forget_by_text_matches_full_and_half_width_input_without_deleting() 
     assert!(s.items.iter().all(|p| p.status == "当前"));
     assert!(s.scenes.iter().all(|x| x.status == "有效"));
 }
+
+#[test]
+fn undo_item_checks_contact_identity_and_allows_retry_with_original_contact() {
+    for undo_creation in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let app = Store::open(dir.path().into()).unwrap();
+        let add = |relation: &str| {
+            app.apply(
+                &json!({"type":"save","kind":"person","data":{"name":"小林","relation":relation}}),
+            )
+            .unwrap()
+        };
+        let first = add("大学同学");
+        app.apply(
+            &json!({"type":"save","kind":"item","data":{"person":"小林","text":"常年住在杭州"}}),
+        )
+        .unwrap();
+        let deleted = app.apply(&json!({"type":"delete","id":"P1"})).unwrap();
+        let undo = json!({"type":"undo","id":deleted.changes.last().unwrap().id});
+        let removed = if undo_creation {
+            app.apply(&json!({"type":"undo","id":first.changes.last().unwrap().id}))
+        } else {
+            app.apply(&json!({"type":"delete","id":"C1"}))
+        }
+        .unwrap();
+        let new = add("小学同学");
+        let preview = app.preview(&undo).unwrap();
+        let result = app.apply(&undo).unwrap();
+        assert_eq!(result.model["身边的人"], new.model["身边的人"]);
+        assert_eq!(result.items[0].status, "已删除");
+        let skipped = &result.changes.last().unwrap().skipped;
+        assert_eq!(preview["skipped"], json!(skipped));
+        assert_eq!(skipped.len(), 1);
+        assert!(skipped[0].contains("P1") && skipped[0].contains("小林"));
+
+        // Skipping the item must not consume the undo. Restore C1 and try again.
+        app.apply(&json!({"type":"delete","id":"C2"})).unwrap();
+        app.apply(&json!({"type":"undo","id":removed.changes.last().unwrap().id}))
+            .unwrap();
+        let restored = app.apply(&undo).unwrap();
+        assert_eq!(restored.items[0].status, "当前");
+        let row = &restored.model["身边的人"][0];
+        assert_eq!(row.ids, ["C1", "P1"]);
+        assert!(row.text.contains("大学同学") && row.text.contains("杭州"));
+    }
+}
