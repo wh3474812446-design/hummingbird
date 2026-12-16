@@ -1,16 +1,6 @@
 use super::*;
 use crate::history;
 
-// Bind the sheet to the last recorded change of each issued object, not to
-// read counts or unrelated writes in the same library.
-fn latest_change<'a>(s: &'a State, id: &str) -> &'a str {
-    s.changes
-        .iter()
-        .rev()
-        .find(|change| change.diffs.iter().any(|d| d.id == id))
-        .map_or("", |change| change.id.as_str())
-}
-
 // Existing items whose content or status an operation actually changed.
 fn touched(before: &State, after: &State) -> Vec<String> {
     let now: std::collections::HashMap<_, _> =
@@ -189,9 +179,11 @@ fn sheet(s: &mut State, ctx: &mut Session, request: &Value) -> Response {
         issued.extend(page.iter().map(|row| field(row, "id")));
     }
     ctx.sheet["issued"] = json!(issued);
+    // Bind the sheet to the last recorded change of each issued object, not to
+    // read counts or unrelated writes in the same library.
     for id in &receipt.ids {
         if ctx.sheet["revisions"][id].is_null() {
-            ctx.sheet["revisions"][id] = json!(latest_change(s, id))
+            ctx.sheet["revisions"][id] = json!(history::last_change(s, id, false))
         }
     }
     receipt.log(s, ctx, "tidy", "整理", &[]);
@@ -533,7 +525,7 @@ pub(super) fn run(s: &mut State, c: &mut Session, a: &Value) -> Response {
         if affected.iter().chain(&refs).any(|id| {
             c.sheet["revisions"][id]
                 .as_str()
-                .is_some_and(|expected| expected != latest_change(&draft, id))
+                .is_some_and(|expected| expected != history::last_change(&draft, id, false))
         }) {
             results.push(json!({"status":"拒收","reason":"取单之后内容已变，请重新核对"}));
             continue;
@@ -573,9 +565,9 @@ pub(super) fn run(s: &mut State, c: &mut Session, a: &Value) -> Response {
                         outside.join("、")
                     ))
                 } else if extra.iter().any(|id| {
-                    c.sheet["revisions"][id]
-                        .as_str()
-                        .is_some_and(|expected| expected != latest_change(&previous, id))
+                    c.sheet["revisions"][id].as_str().is_some_and(|expected| {
+                        expected != history::last_change(&previous, id, false)
+                    })
                 }) {
                     Some("取单之后内容已变，请重新核对".into())
                 } else if extra.iter().any(|id| used.contains(id)) {

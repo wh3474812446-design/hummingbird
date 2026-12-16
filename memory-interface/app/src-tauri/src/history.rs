@@ -306,16 +306,11 @@ pub fn undo(s: &mut State, id: &str, group: bool, change: &mut Change) -> Result
                 || d.after["status"] == "已彻底删除"
                 || d.before["status"] == "已彻底删除"
             {
-                let later = s
-                    .changes
-                    .iter()
-                    .rev()
-                    .find(|x| x.diffs.iter().any(|v| v.id == d.id))
-                    .map(|x| x.id.as_str())
-                    .unwrap_or("");
-                change
-                    .skipped
-                    .push(format!("跳过 {}，之后已改动 {}", d.id, later));
+                change.skipped.push(format!(
+                    "跳过 {}，之后已改动 {}",
+                    d.id,
+                    last_change(s, &d.id, false)
+                ));
                 skipped.insert(d.id.clone());
                 continue;
             }
@@ -354,12 +349,9 @@ pub fn undo(s: &mut State, id: &str, group: bool, change: &mut Change) -> Result
     Ok(())
 }
 
-fn live(status: &str) -> bool {
-    matches!(status, "当前" | "存疑" | "停用" | "已过期")
-}
-
-/// The latest change that touched `id`, so a skip message can point to it.
-fn latest(s: &State, id: &str, removal: bool) -> String {
+/// The latest change that touched `id` (only removals when `removal`), so a skip can point to it.
+/// Tidy also binds its work sheet to this.
+pub(crate) fn last_change<'a>(s: &'a State, id: &str, removal: bool) -> &'a str {
     s.changes
         .iter()
         .rev()
@@ -368,8 +360,7 @@ fn latest(s: &State, id: &str, removal: bool) -> String {
                 .iter()
                 .any(|d| d.id == id && (!removal || (d.after.is_null() && !d.before.is_null())))
         })
-        .map(|c| c.id.clone())
-        .unwrap_or_default()
+        .map_or("", |c| c.id.as_str())
 }
 
 /// What `id` looked like just before `s.changes[index]`.
@@ -438,7 +429,7 @@ fn removal_conflicts(
                     .collect();
                 s.items
                     .iter()
-                    .find(|p| live(&p.status) && names.contains(&p.person.as_str()))
+                    .find(|p| in_use(&p.status) && names.contains(&p.person.as_str()))
                     .map(|p| {
                         format!(
                             "跳过 {id}，条目 {} 仍属于{}，保留联系人以免挂到之后同名的人",
@@ -469,7 +460,7 @@ fn restore_conflicts(
         .flat_map(|c| std::iter::once(&c.name).chain(&c.aliases))
         .map(String::as_str)
         .collect();
-    let missing_source = |id: &str, sid: &str| match latest(s, sid, true).as_str() {
+    let missing_source = |id: &str, sid: &str| match last_change(s, sid, true) {
         "" => format!("跳过 {id}，来源场景 {sid} 已不在库中"),
         by => format!("跳过 {id}，来源场景 {sid} 已被 {by} 移除"),
     };
@@ -490,7 +481,9 @@ fn restore_conflicts(
                 Some(missing_source(id, sid))
             } else if let Some(pid) = p.derived.iter().find(|k| !items.contains(k.as_str())) {
                 Some(format!("跳过 {id}，归纳依据 {pid} 已不在库中"))
-            } else if live(&p.status) && !p.person.is_empty() && !names.contains(p.person.as_str())
+            } else if in_use(&p.status)
+                && !p.person.is_empty()
+                && !names.contains(p.person.as_str())
             {
                 Some(format!("跳过 {id}，{} 已不在身边的人列表中", p.person))
             } else {
@@ -515,7 +508,7 @@ fn restore_conflicts(
                     }
                     (Some(_), Some(_)) => Some(format!(
                         "跳过 {id}，依据 {pid} 之后已改动 {}",
-                        latest(s, pid, false)
+                        last_change(s, pid, false)
                     )),
                     _ => Some(format!("跳过 {id}，依据 {pid} 已失效")),
                 }

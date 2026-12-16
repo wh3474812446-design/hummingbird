@@ -1,4 +1,4 @@
-import { dayKey, firstDay, lastDay } from './dates'
+import { firstDay, lastDay } from './dates'
 import type { Change, Item, Scene, Snapshot, Stage, State, Version } from './model'
 
 export const views = {
@@ -45,6 +45,8 @@ export const active = (x: { status: string }) =>
   !['已删除', '已忘记', '已取代', '已改正', '已彻底删除', '已合并'].includes(x.status)
 export const stamp = (s: Scene) => (/^\d{4}-\d\d-\d\d/.test(s.stated_at) ? s.stated_at : s.created_at)
 export const day = (s: Scene) => stamp(s).slice(0, 10)
+export const supports = (s: Scene, i: Item) =>
+  i.scenes.includes(s.id) || i.confirms.includes(s.id) || s.supports.includes(i.id)
 export const own = (s: Scene) => !['采纳了 Agent 的建议', 'Agent 代定'].includes(s.decided_by)
 export const summary = (x?: Snapshot | null) => x?.text || x?.scene || x?.name || ''
 export const rowTitle = (c: Change) => summary(c.diffs[0]?.after) || summary(c.diffs[0]?.before) || c.action

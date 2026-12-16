@@ -14,7 +14,7 @@
 
 | 顺序 | 产品 | 目录 | 职责 |
 | --- | --- | --- | --- |
-| 1 | **记忆接口与管理机制** | `memory-interface/` | 核心产品，可独立使用。一款像备忘录、带个人终生时间线的本地 App，管理关于用户本人的记忆，统一处理读取、写入、修正、删除、迁移和访问授权。经授权的 Agent 可以接入同一份记忆。设计见 [`DESIGN.md`](memory-interface/DESIGN.md)，架构图见 [`architecture.png`](memory-interface/architecture.png)，原型见 [`prototype/`](memory-interface/prototype/)（能点击的 HTML 和 35 张截图）。 |
+| 1 | **记忆接口与管理机制** | `memory-interface/` | 核心产品，可独立使用。一款像备忘录、带个人终生时间线的本地 App，管理关于用户本人的记忆，统一处理读取、写入、修正、删除、迁移和访问授权。经授权的 Agent 可以接入同一份记忆。设计见 [`DESIGN.md`](memory-interface/DESIGN.md)，架构图见 [`architecture.png`](memory-interface/architecture.png)，原型见 [`prototype/`](memory-interface/prototype/)（能点击的 HTML 和 35 张截图）。macOS App 源码在 [`app/`](memory-interface/app/)，目前是 0.1.0 调试版，还没有发布安装包，进度和验收状态见 [`HANDOFF.md`](memory-interface/HANDOFF.md)。 |
 | 2 | **个人 Agent 电脑端** | `desktop-agent/` | 适配记忆接口。在桌面上处理任务时读取用户的心智模型，把看到的反馈、决定和用户讲起的事写进记忆库。和第三方 Agent 走同一套公开接口，不开后门。 |
 | 3 | **个人 Agent 手机端** | `mobile-agent/` | 以 Muse App 的随身个人 Agent 体验为参考。使用同一套记忆接口，在手机上补记经历、查询过去的记录。 |
 | 4 | **蜂鸟机器人** | `hardware/` | 作为新的采集和交互端接入同一套记忆接口，继续使用用户在软件阶段积累的记忆。 |
@@ -44,6 +44,10 @@
 - **分别保存事实和推断。** “周三把交付日期改到下周二”是一条有来源的记录。“用户喜欢把交付排到周二”是 Agent 的推断。推断要能追溯到依据并允许用户纠正。用户明确表达的偏好优先。
 - **记清谁提出建议、谁做了决定。** 用户自己选红酒、用户采纳 Agent 的推荐、Agent 代选红酒，是三条不同性质的记录。保留这个区别，才能看出 Agent 对结果的影响。
 - **用户决定谁能读写。** 每个 Agent 第一次接入要用户批准，并分别授权能不能读、能不能写。第一版不分私密内容，以后再加。连接器密钥和执行权限独立管理。更换 Agent 时，由用户重新授予所需权限。
+
+## 许可证
+
+App 源码按 [AGPL-3.0](LICENSE) 授权。[`DESIGN.md`](memory-interface/DESIGN.md) 附录 A 的 Agent 读写规范和完整迁移的数据格式按 [Apache-2.0](LICENSE-APACHE) 授权，其他 Agent 和记忆库实现可以直接采用。
 
 ## 参考
 

@@ -264,11 +264,7 @@ it('新建后选中刚保存的联系人', async () => {
 })
 it('从菜单栏打开指定写入并清零未读', async () => {
   await enter()
-  const { invoke } = await import('@tauri-apps/api/core')
-  const { emit } = await import('@tauri-apps/api/event')
-  await expect(invoke('test_connect')).rejects.toThrow('批准')
-  await emit('changed')
-  await click('批准')
+  const { invoke, emit } = await approve()
   for (const title of ['茶园采风', '夏日山行']) {
     await invoke('test_write', {
       session_title: title,
@@ -388,11 +384,7 @@ it('窗口一直开着跨过午夜也能刷新到期数据', async () => {
 it('跨时区的未读按实际先后判断，不能漏掉后写入的内容', async () => {
   localZone = 'Pacific/Kiritimati'
   await enter()
-  const { invoke } = await import('@tauri-apps/api/core')
-  const { emit } = await import('@tauri-apps/api/event')
-  await expect(invoke('test_connect')).rejects.toThrow('批准')
-  await emit('changed')
-  await click('批准')
+  const { invoke, emit } = await approve()
   const write = (title: string) =>
     invoke('test_write', {
       session_title: title,
@@ -437,11 +429,7 @@ it('切换联系人后，迟到的删除预览不能重新出现', async () => {
 it('换时区彻删后，Agent 不能拿较早的来源把原句写回来', async () => {
   localZone = 'Pacific/Kiritimati'
   await enter()
-  const { invoke } = await import('@tauri-apps/api/core')
-  const { emit } = await import('@tauri-apps/api/event')
-  await expect(invoke('test_connect')).rejects.toThrow('批准')
-  await emit('changed')
-  await click('批准')
+  const { invoke } = await approve()
   const text = '喜欢胡桃木色的书桌'
   await click('画像')
   await click(/^偏好/)
@@ -536,12 +524,17 @@ it('UI05 从日记链接进入画像时，选中项和展开条目均滚动到�
   }
 })
 
-async function approveAndCall(calls: Array<{ name: string; arguments: object }>) {
+// 测试客户端请求接入，在窗口里批准，返回后续调用要用的通信函数。
+async function approve() {
   const { invoke } = await import('@tauri-apps/api/core')
   const { emit } = await import('@tauri-apps/api/event')
   await expect(invoke('test_connect')).rejects.toThrow('批准')
   await emit('changed')
   await click('批准')
+  return { invoke, emit }
+}
+async function approveAndCall(calls: Array<{ name: string; arguments: object }>) {
+  const { invoke, emit } = await approve()
   const results = await invoke<Array<Record<string, unknown>>>('test_tools', { calls })
   await act(async () => {
     await emit('changed')
@@ -770,11 +763,7 @@ it('FT06 FT07 拷贝接入句并关闭等待窗', async () => {
 // 代码审查 2026-12-16 的窗口回归用例。
 it('代码审查 8 Agent 只读取时草稿能直接保存，正文被改时提示冲突并保留草稿', async () => {
   await enter()
-  const { invoke } = await import('@tauri-apps/api/core')
-  const { emit } = await import('@tauri-apps/api/event')
-  await expect(invoke('test_connect')).rejects.toThrow('批准')
-  await emit('changed')
-  await click('批准')
+  const { invoke, emit } = await approve()
   await click('画像')
   await click(/^偏好/)
   await click('新建')

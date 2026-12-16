@@ -1,7 +1,7 @@
 mod schema;
 
 use hummingbird_bridge::{
-    APP, APPROVAL, Reply, Request, TOOLS,
+    APP, APPROVAL, Reply, Request, TOOLS, data_dir,
     identity::{self, Client},
     receive, rules, send, socket_path,
 };
@@ -72,12 +72,7 @@ struct Link {
 impl Link {
     fn open() -> io::Result<Self> {
         let client = Client::from_bridge(std::process::id() as i32)?;
-        let dir = match env::var_os("HUMMINGBIRD_HOME") {
-            Some(d) => PathBuf::from(d),
-            None => env::home_dir()
-                .ok_or_else(|| io::Error::other("找不到用户目录"))?
-                .join("Library/Application Support/Hummingbird"),
-        };
+        let dir = data_dir()?;
         let socket = connect(&dir)?;
         let token = identity::read_token(&dir, &client.id)?;
         send(&socket, &Request::Connect { token })?;

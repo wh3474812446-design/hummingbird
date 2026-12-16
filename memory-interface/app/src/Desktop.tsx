@@ -1,6 +1,6 @@
 import { Files, Purge } from './Files'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { api, type Preview } from './api'
+import { api, errorText, type Preview } from './api'
 import { UIContext, type Editor, type Sheet, type Menu, type Run } from './context'
 import { Timeline, Stages, Portrait, People } from './records'
 import { AccessDetail, Model, Writes, Changes, Reads } from './management'
@@ -15,7 +15,7 @@ import type { State } from './model'
 export function Desktop() {
   const [state, setState] = useState<State>()
   const [error, setError] = useState('')
-  const fail = (e: unknown) => setError(String(e))
+  const fail = (e: unknown) => setError(errorText(e))
   useEffect(() => {
     api.snapshot().then(setState).catch(fail)
   }, [])
@@ -122,7 +122,7 @@ function Window({ state, setState }: { state: State; setState: (data: State) => 
   const page = { ...current, sel: lib.choose(current) }
   const { view } = page
   const Body = pages[view]
-  const fail = (e: unknown) => setError(e instanceof Error ? e.message : String(e))
+  const fail = (e: unknown) => setError(errorText(e))
   const move = (next: Page) => {
     previewEpoch.current++
     editing(undefined)

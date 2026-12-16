@@ -17,6 +17,10 @@ pub const PARTS: [&str; 11] = [
 ];
 pub const RULES: &str = "对 Agent 的要求";
 pub const SPEC: &str = "3.2";
+/// Items that still count: not deleted, forgotten, purged or superseded.
+pub fn in_use(status: &str) -> bool {
+    matches!(status, "当前" | "存疑" | "停用" | "已过期")
+}
 pub fn now() -> String {
     chrono::Local::now().to_rfc3339_opts(chrono::SecondsFormat::Micros, false)
 }

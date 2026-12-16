@@ -46,8 +46,7 @@ pub fn reconcile(s: &mut State, previous: &State) {
         .collect();
     for p in &mut s.items {
         // 附录 B：最新表态时间由 App 按有效依据算。印证会推后它，删掉依据会退回剩下的依据。
-        if !p.scenes.is_empty() && matches!(p.status.as_str(), "当前" | "存疑" | "停用" | "已过期")
-        {
+        if !p.scenes.is_empty() && in_use(&p.status) {
             let latest = p
                 .scenes
                 .iter()

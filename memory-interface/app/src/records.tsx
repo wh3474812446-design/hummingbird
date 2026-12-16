@@ -1,9 +1,9 @@
 import { Fragment } from 'react'
 import { Dot, Field, Join, Link, Pin } from './common'
 import { Names, RefLink, useUI } from './context'
-import { clock, dateLabel, full, md, mdw } from './dates'
+import { clock, dateLabel, md, mdw } from './dates'
 import { EditorForm } from './editor'
-import { day, inStage, lineId, own, rules, sessions, stamp, summary, uniq } from './library'
+import { day, inStage, lineId, own, rules, sessions, stamp, summary, supports, uniq } from './library'
 import type { Item, Scene } from './model'
 import { onDay, overlaps, period, shortPeriod } from './stages'
 
@@ -11,9 +11,7 @@ function SceneRow({ s }: { s: Scene }) {
   const { lib, page, expand, edit } = useUI()
   const opened = page.open === s.id
   if (edit?.id === s.id) return <EditorForm />
-  const linked = lib.state.items.filter(
-    (i) => i.scenes.includes(s.id) || i.confirms.includes(s.id) || s.supports.includes(i.id),
-  )
+  const linked = lib.state.items.filter((i) => supports(s, i))
   const opposites = uniq([
     ...s.contradicts,
     ...lib.state.items.filter((i) => i.contradicts.includes(s.id)).map((i) => i.id),
@@ -193,9 +191,7 @@ function Entry({ entry: x }: { entry: Item }) {
   const { lib, page, expand, edit, setEdit, go, run } = useUI()
   if (edit?.id === x.id) return <EditorForm />
   const opened = page.open === x.id
-  const evidence = lib.scenes.filter(
-    (s) => x.scenes.includes(s.id) || x.confirms.includes(s.id) || s.supports.includes(x.id),
-  )
+  const evidence = lib.scenes.filter((s) => supports(s, x))
   const contrast = lib.scenes.filter((s) => s.contradicts.includes(x.id) || x.contradicts.includes(s.id))
   const counted = evidence.filter(own)
   const observers = uniq(counted.map((s) => s.agent))

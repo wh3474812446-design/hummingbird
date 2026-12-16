@@ -1,7 +1,7 @@
 import { Fragment } from 'react'
 import { Diff, Dot, Field, Join, Link, Pin, Toggle } from './common'
 import { RefLink, useUI } from './context'
-import { DAY, full, md } from './dates'
+import { DAY, full } from './dates'
 import { lineId, rules, sections, summary, uniq, type Library } from './library'
 import type { Access, Change, Line, Read, Snapshot, Version, Write } from './model'
 

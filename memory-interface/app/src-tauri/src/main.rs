@@ -1,6 +1,6 @@
 use hummingbird::Store;
 use serde_json::{json, Value};
-use std::{env, path::PathBuf};
+use std::env;
 use tauri::{
     image::Image,
     menu::{Menu, MenuItem},
@@ -185,12 +185,7 @@ fn handle_menu(app: &AppHandle, id: &str) -> Result<(), String> {
 }
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     use std::{fs, os::unix::fs::OpenOptionsExt};
-    let dir = match env::var_os("HUMMINGBIRD_HOME") {
-        Some(path) => PathBuf::from(path),
-        None => env::home_dir()
-            .ok_or("找不到用户目录")?
-            .join("Library/Application Support/Hummingbird"),
-    };
+    let dir = hummingbird_bridge::data_dir()?;
     // Concurrent bridges can both see a cold App. Only the lock holder may
     // open the library or own the socket, including during Tauri setup.
     if dir.is_symlink() {

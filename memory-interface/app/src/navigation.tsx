@@ -2,7 +2,7 @@ import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { api, type Kind } from './api'
 import { Button, Dot } from './common'
 import { useUI } from './context'
-import { group, md, rel } from './dates'
+import { group, rel } from './dates'
 import { Icon } from './icons'
 import {
   lineId,
@@ -317,7 +317,7 @@ export function FilesButton({ wide = false }: { wide?: boolean }) {
 }
 
 export function Controls() {
-  const { lib, page, select, setEdit, edit, run, setSheet, menu, setMenu, go } = useUI()
+  const { lib, page, setEdit, edit, run, setSheet, menu, setMenu, go } = useUI()
   const { view, sel, open } = page
   const item = lib.items.find((i) => i.id === open && i.part === sel)
   const scene = lib.days.get(sel)?.find((s) => s.id === open)

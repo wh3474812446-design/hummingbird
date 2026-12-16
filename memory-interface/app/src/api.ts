@@ -12,6 +12,7 @@ export type Action =
   | { type: 'access'; id: string; status: string; read: boolean; write: boolean }
   | { type: 'seen' }
   | { type: 'export' | 'restore'; digest?: string; path: string; format: 'jsonl' | 'markdown' }
+export const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e))
 export type Preview = { digest?: string; effects: string[]; skipped: string[]; revision: number }
 
 export const api = {

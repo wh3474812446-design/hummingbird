@@ -25,6 +25,16 @@ pub const TOOLS: [&str; 10] = [
     "read_rules",
 ];
 
+/// Where the library lives. The app and the bridge must always resolve the same directory.
+pub fn data_dir() -> io::Result<PathBuf> {
+    match std::env::var_os("HUMMINGBIRD_HOME") {
+        Some(dir) => Ok(PathBuf::from(dir)),
+        None => std::env::home_dir()
+            .map(|home| home.join("Library/Application Support/Hummingbird"))
+            .ok_or_else(|| io::Error::other("找不到用户目录")),
+    }
+}
+
 pub fn socket_path(dir: &Path) -> PathBuf {
     dir.join("mcp.sock")
 }
