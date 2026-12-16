@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 import { Link } from './common'
-import type { Action, Kind } from './api'
+import type { Action, Kind, Preview } from './api'
 import type { Library, Page } from './library'
 import type { Access, State } from './model'
 
@@ -19,6 +19,7 @@ export type Menu =
       effects: string[]
       skipped: string[]
       revision: number
+      rebase?: (latest: State) => number
     }
 export type Run = (
   action: Action,
@@ -27,6 +28,9 @@ export type Run = (
     label?: string
     revision?: number
     rebase?: (latest: State) => number
+    // 用户在弹窗里确认过的后果。版本变了而后果没变时照常执行，后果变了交给 refresh 重新列出。
+    confirmed?: { effects: string[]; skipped: string[] }
+    refresh?: (fresh: Preview) => void
     done?: (state: State) => void
   },
 ) => Promise<void>

@@ -1,6 +1,6 @@
 import { Files, Purge } from './Files'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { api, errorText, type Preview } from './api'
+import { api, errorText, type Action, type Preview } from './api'
 import { UIContext, type Editor, type Sheet, type Menu, type Run } from './context'
 import { Timeline, Stages, Portrait, People } from './records'
 import { AccessDetail, Model, Writes, Changes, Reads } from './management'
@@ -154,8 +154,8 @@ function Window({ state, setState }: { state: State; setState: (data: State) => 
     setBusy(true)
     setError('')
     try {
-      if (opts.rebase) opts.revision = opts.rebase(state)
       if (opts.anchor) {
+        if (opts.rebase) opts.revision = opts.rebase(state)
         const request = ++previewEpoch.current
         let preview: Preview
         try {
@@ -170,12 +170,19 @@ function Window({ state, setState }: { state: State; setState: (data: State) => 
         }
         if (request !== previewEpoch.current) return
         if (action.type !== 'save' || preview.effects.length) {
-          setMenu({ name: 'confirm', action, anchor: opts.anchor, label: opts.label || '保存', ...preview })
+          setMenu({
+            name: 'confirm',
+            action,
+            anchor: opts.anchor,
+            label: opts.label || '保存',
+            rebase: opts.rebase,
+            ...preview,
+          })
           return
         }
         opts.revision = preview.revision
       }
-      const result = await api.apply(action, opts.revision)
+      const result = await apply(action, opts)
       setState(result)
       if (action.type === 'save' && action.kind === 'person' && !edit?.id) {
         const created = result.people.find((p) => !lib.byId.has(p.id))
@@ -188,6 +195,25 @@ function Window({ state, setState }: { state: State; setState: (data: State) => 
       fail(e)
     } finally {
       setBusy(false)
+    }
+  }
+  // 确认弹窗打开后库里可能又有了变化，比如 Agent 读了一次。编辑对象没被改过、后果也和弹窗里
+  // 列出的完全一样，才按最新版本执行；后果变了就重新列出，请用户再确认。
+  async function apply(action: Action, opts: NonNullable<Parameters<Run>[1]>) {
+    try {
+      return await api.apply(action, opts.revision)
+    } catch (e) {
+      if (!opts.confirmed || !String(e).includes('已有变化')) throw e
+      const latest = await api.snapshot()
+      setState(latest)
+      opts.rebase?.(latest)
+      const fresh = await api.preview(action)
+      const listed = (p: { effects: string[]; skipped: string[] }) => JSON.stringify([p.effects, p.skipped])
+      if (listed(fresh) !== listed(opts.confirmed)) {
+        opts.refresh?.(fresh)
+        throw new Error('记忆库刚有变化，已重新列出后果，请核对后再确认')
+      }
+      return await api.apply(action, fresh.revision)
     }
   }
   useEffect(() => {
@@ -357,7 +383,15 @@ function Window({ state, setState }: { state: State; setState: (data: State) => 
               <button
                 className="btn pri"
                 disabled={busy || (!menu.effects.length && !!menu.skipped.length)}
-                onClick={() => run(menu.action, { revision: menu.revision })}
+                onClick={() =>
+                  run(menu.action, {
+                    revision: menu.revision,
+                    rebase: menu.rebase,
+                    confirmed: menu,
+                    refresh: (fresh) =>
+                      setMenu((current) => (current?.name === 'confirm' ? { ...current, ...fresh } : current)),
+                  })
+                }
               >
                 {menu.label}
               </button>

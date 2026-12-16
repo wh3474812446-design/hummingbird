@@ -111,7 +111,16 @@ export function Files() {
               onClick={() =>
                 run(
                   { type: 'restore', format: 'jsonl', path: target.path, digest: target.digest },
-                  { revision: target.revision, done: close },
+                  {
+                    revision: target.revision,
+                    confirmed: target,
+                    // 只更新后果和版本，文件摘要保留最初预览的那份，文件变了照样拒绝导回。
+                    refresh: (fresh) =>
+                      setTarget(
+                        (t) => t && { ...t, effects: fresh.effects, skipped: fresh.skipped, revision: fresh.revision },
+                      ),
+                    done: close,
+                  },
                 )
               }
             >
@@ -156,7 +165,12 @@ export function Purge({ id }: { id: string }) {
           <button
             disabled={busy}
             className="btn pri"
-            onClick={() => run({ type: 'purge', id }, { revision: preview.revision, done: () => setSheet() })}
+            onClick={() =>
+              run(
+                { type: 'purge', id },
+                { revision: preview.revision, confirmed: preview, refresh: show, done: () => setSheet() },
+              )
+            }
           >
             彻底删除
           </button>
