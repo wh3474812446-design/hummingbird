@@ -257,6 +257,7 @@ record!(Session {
     read: bool,
     write: bool,
     seen: HashSet<String>,
+    versions: BTreeMap<String, String>,
     own: HashSet<String>,
     markers: BTreeMap<String,u64>,
     echo: HashSet<String>,

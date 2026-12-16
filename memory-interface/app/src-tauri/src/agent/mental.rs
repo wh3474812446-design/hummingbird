@@ -95,6 +95,16 @@ pub(super) fn changed(
         .collect()
 }
 
+fn read_as_is(c: &Session, p: &Item) -> Result<(), String> {
+    if c.versions.get(&p.id) != Some(&crate::projection::version(p)) {
+        return Err(format!(
+            "依据 {} 在你读取之后已改动，请重新读取后再交",
+            p.id
+        ));
+    }
+    Ok(())
+}
+
 fn validate_block(s: &State, c: &Session, name: &str, v: &Value) -> Result<Block, String> {
     let text = required(v, "text", limits(name).1)?;
     let based_on = list(v, "based_on")?;
@@ -106,6 +116,7 @@ fn validate_block(s: &State, c: &Session, name: &str, v: &Value) -> Result<Block
     let mut other = false;
     for id in &based_on {
         let p = current(s, c, id)?;
+        read_as_is(c, p)?;
         numbers.extend(
             rules::numbers(&normalize(&p.text))
                 .into_iter()
@@ -198,7 +209,7 @@ fn execute(s: &mut State, c: &Session, name: &str, v: &Value) -> Response {
                 return Err("只有依据全部失效的待重写段才可不填依据".into());
             }
             for rid in &refs {
-                current(s, c, rid)?;
+                read_as_is(c, current(s, c, rid)?)?;
             }
             vec![]
         }

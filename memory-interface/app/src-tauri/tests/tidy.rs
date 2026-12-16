@@ -240,3 +240,44 @@ fn same_day_duplicate_diaries_can_be_merged_and_undone_without_inventing_evidenc
         2
     );
 }
+
+// 代码审查 7：补写触发的自动取代也要核对工作单和改动上限。
+#[test]
+fn review07_add_cannot_supersede_an_item_outside_the_sheet() {
+    let dir = tempfile::tempdir().unwrap();
+    let app = Store::open(dir.path().into()).unwrap();
+    let mut c = client(&app, "整理助手");
+    let s1 = record(&app, &mut c, "用户说常去海边骑车", &[]);
+    let r = app
+        .call(
+            &mut c,
+            "remember",
+            json!({"items":[{"part":"习惯","text":"常去海边骑车","basis":"用户明说","scenes":[s1]}]}),
+        )
+        .unwrap();
+    assert_eq!(r["accepted"], 1, "{r}");
+    let s2 = record(&app, &mut c, "用户说周末常去海边骑车", &[]);
+    let work = sheet(&app, &mut c);
+    let rows: Vec<_> = work["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| row["id"].clone())
+        .collect();
+    assert_eq!(rows, [json!(s2)], "{work}");
+    let ops = json!([{"op":"add","part":"习惯","text":"周末常去海边骑车","basis":"用户明说","based_on":[s2]}]);
+    let preview = app
+        .call(
+            &mut c,
+            "tidy",
+            json!({"action":"preview","sheet":work["sheet"],"ops":ops}),
+        )
+        .unwrap();
+    assert_eq!(preview["rejected"], 1, "{preview}");
+    assert!(preview.to_string().contains("P1"), "{preview}");
+    let result = submit(&app, &mut c, &work, ops);
+    assert_eq!(result["rejected"], 1, "{result}");
+    let state = app.snapshot().unwrap();
+    assert_eq!(state.items.len(), 1);
+    assert_eq!(state.items[0].status, "当前");
+}

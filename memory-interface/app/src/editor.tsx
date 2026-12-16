@@ -2,7 +2,8 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { Field } from './common'
 import { useUI } from './context'
 import { dayKey } from './dates'
-import { rules, uniq, writable } from './library'
+import { rules, uniq, version, writable } from './library'
+import type { State } from './model'
 
 export function splitNames(text: string) {
   return uniq(text.split(/[、,，\n]/).map((s) => s.trim()))
@@ -42,16 +43,21 @@ export function EditorForm() {
     return person ? 'person:' + person : current?.part || page.sel
   })
   if (!edit) return null
-  const { id, kind, revision, end, merge } = edit
+  const { id, kind, base, end, merge } = edit
   const person = target.startsWith('person:') ? target.slice(7) : ''
   const part = person ? '' : target
+  // 只有编辑对象本身被改过才算冲突，不能用草稿盖掉别处的修改。
+  const rebase = (latest: State) => {
+    if (version(latest, id) !== base) throw new Error('这条记录在你编辑期间已被改动，请取消后重新打开核对')
+    return latest.revision
+  }
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const form = new FormData(e.currentTarget)
     const get = (k: string) => String(form.get(k) || '').trim()
     const anchor = e.currentTarget.querySelector('button[type=submit]')!.getBoundingClientRect()
     if (merge && id) {
-      run({ type: 'merge', id, into: get('into') }, { anchor, label: '合并', revision })
+      run({ type: 'merge', id, into: get('into') }, { anchor, label: '合并', rebase })
       return
     }
     const people = splitNames(get('people'))
@@ -72,7 +78,7 @@ export function EditorForm() {
         : { name: get('name'), start: get('start'), end: get('end'), background: get('background') },
       person: { name: get('name'), relation: get('relation'), aliases: splitNames(get('aliases')) },
     }
-    run({ type: 'save', kind, data: { id, ...fields[kind] } }, { anchor, label: '保存', revision })
+    run({ type: 'save', kind, data: { id, ...fields[kind] } }, { anchor, label: '保存', rebase })
   }
   const people = <TextField label="涉及" name="people" value={current?.people?.join('、')} />
   const dates = '年、年-月或年-月-日'

@@ -766,3 +766,88 @@ it('FT06 FT07 拷贝接入句并关闭等待窗', async () => {
   await click('完成')
   expect(screen.queryByRole('dialog')).toBeNull()
 })
+
+// 代码审查 2026-12-16 的窗口回归用例。
+it('代码审查 8 Agent 只读取时草稿能直接保存，正文被改时提示冲突并保留草稿', async () => {
+  await enter()
+  const { invoke } = await import('@tauri-apps/api/core')
+  const { emit } = await import('@tauri-apps/api/event')
+  await expect(invoke('test_connect')).rejects.toThrow('批准')
+  await emit('changed')
+  await click('批准')
+  await click('画像')
+  await click(/^偏好/)
+  await click('新建')
+  await userEvent.type(screen.getByLabelText('内容'), '周末去游泳')
+  await invoke('test_tools', { calls: [{ name: 'recall', arguments: {} }] })
+  await act(async () => {
+    await emit('changed')
+  })
+  await click('保存')
+  const main = within(screen.getByRole('main'))
+  expect(await main.findByText('周末去游泳')).toBeTruthy()
+  expect(screen.queryByLabelText('内容')).toBeNull()
+  // 窗口还没收到变更通知时，保存会自动按最新版本重新核对一次。
+  await click('新建')
+  await userEvent.type(screen.getByLabelText('内容'), '晚饭后散步')
+  await invoke('test_tools', { calls: [{ name: 'recall', arguments: {} }] })
+  await click('保存')
+  expect(await main.findByText('晚饭后散步')).toBeTruthy()
+  expect(screen.queryByRole('alert')).toBeNull()
+  await userEvent.click(main.getByText('周末去游泳'))
+  await click('修改')
+  await userEvent.type(screen.getByLabelText('内容'), '和跑步')
+  await invoke('apply', { action: { type: 'save', kind: 'item', data: { id: 'P1', text: '周末去爬山' } } })
+  await act(async () => {
+    await emit('changed')
+  })
+  await click('保存')
+  expect((await screen.findByRole('alert')).textContent).toContain('已被改动')
+  expect((screen.getByLabelText('内容') as HTMLTextAreaElement).value).toBe('周末去游泳和跑步')
+  const latest = await invoke<{ items: Array<{ text: string }> }>('snapshot')
+  expect(latest.items.map((p) => p.text)).toEqual(['周末去爬山', '晚饭后散步'])
+})
+
+it('代码审查 11 指定阶段的日记只归入该阶段，跨期日期仍归入重叠的阶段', async () => {
+  await enter()
+  await click('人生阶段')
+  for (const [name, start, end] of [
+    ['大学', '2010', '2014'],
+    ['毕业工作', '2015', ''],
+  ]) {
+    await click('新建')
+    await userEvent.type(screen.getByRole('textbox', { name: '名称' }), name)
+    await userEvent.type(screen.getByRole('textbox', { name: '开始' }), start)
+    if (end) await userEvent.type(screen.getByRole('textbox', { name: '结束' }), end)
+    await click('保存')
+  }
+  await click('汇总')
+  for (const [text, when] of [
+    ['大学拿到竞赛奖', 'J1'],
+    ['毕业前后搬了两次家', '2014..2015'],
+  ]) {
+    await click('新建')
+    await userEvent.type(screen.getByLabelText('日记句'), text)
+    const date = screen.getByLabelText('发生时间')
+    await userEvent.clear(date)
+    await userEvent.type(date, when)
+    await click('保存')
+  }
+  await click(/^人生阶段/)
+  const main = within(screen.getByRole('main'))
+  await click(/^毕业工作/)
+  expect(main.getByRole('heading', { name: '毕业工作' })).toBeTruthy()
+  expect(main.queryByText('大学拿到竞赛奖')).toBeNull()
+  expect(main.getByText('毕业前后搬了两次家')).toBeTruthy()
+  await click(/^大学/)
+  expect(main.getByRole('heading', { name: '大学' })).toBeTruthy()
+  expect(main.getByText('大学拿到竞赛奖')).toBeTruthy()
+  expect(main.getByText('毕业前后搬了两次家')).toBeTruthy()
+  const results = await approveAndCall([
+    { name: 'search_timeline', arguments: { stage: 'J2' } },
+    { name: 'search_timeline', arguments: { stage: 'J1' } },
+  ])
+  const ids = (r: Record<string, unknown>) => (r.scenes as Array<{ id: string }>).map((s) => s.id).sort()
+  expect(ids(results[0])).toEqual(['S2'])
+  expect(ids(results[1])).toEqual(['S1', 'S2'])
+})

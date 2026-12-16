@@ -49,9 +49,16 @@ export const own = (s: Scene) => !['采纳了 Agent 的建议', 'Agent 代定'].
 export const summary = (x?: Snapshot | null) => x?.text || x?.scene || x?.name || ''
 export const rowTitle = (c: Change) => summary(c.diffs[0]?.after) || summary(c.diffs[0]?.before) || c.action
 export const lineId = (section: string, ids: string[]) => section + ':' + ids.join(',')
+// 编辑对象当前的内容。读取次数不算改动，新建的对象没有编号，返回空串。
+export function version(state: State, id?: string) {
+  if (!id) return ''
+  const target = [...state.items, ...state.people, ...state.stages, ...state.scenes].find((x) => x.id === id)
+  return target ? JSON.stringify({ ...target, reads: undefined }) : ''
+}
 export function inStage(scene: Scene, j: Stage) {
+  // 发生时间填的是阶段编号时只归入那个阶段，和 search_timeline 一致。
+  if (/^J\d+$/.test(scene.occurred)) return scene.occurred === j.id
   const date = scene.occurred || day(scene)
-  if (date === j.id || date === j.name) return true
   const [start, end = start] = date.split('..')
   if (!start && !end) return false
   return (

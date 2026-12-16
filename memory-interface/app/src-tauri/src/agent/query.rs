@@ -325,6 +325,7 @@ pub(super) fn forget(s: &mut State, c: &mut Session, a: &Value) -> Response {
         return Err("ids、text 二选一".into());
     }
     if !text.is_empty() {
+        let needle = normalize(&text);
         let mut receipt = Receipt::default();
         let mut rows = vec![];
         for (id, body) in s
@@ -339,7 +340,7 @@ pub(super) fn forget(s: &mut State, c: &mut Session, a: &Value) -> Response {
                     .map(|sc| (&sc.id, &sc.scene)),
             )
         {
-            if normalize(body).contains(&text) {
+            if normalize(body).contains(&needle) {
                 receipt.read(id, body);
                 rows.push(json!({"id":id,"text":body}))
             }

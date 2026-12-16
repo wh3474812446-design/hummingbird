@@ -11,6 +11,21 @@ fn latest_change<'a>(s: &'a State, id: &str) -> &'a str {
         .map_or("", |change| change.id.as_str())
 }
 
+// Existing items whose content or status an operation actually changed.
+fn touched(before: &State, after: &State) -> Vec<String> {
+    let now: std::collections::HashMap<_, _> =
+        after.items.iter().map(|p| (p.id.as_str(), p)).collect();
+    before
+        .items
+        .iter()
+        .filter(|old| {
+            now.get(old.id.as_str())
+                .is_none_or(|new| crate::projection::relevant_change(old, new))
+        })
+        .map(|p| p.id.clone())
+        .collect()
+}
+
 fn reviewable<'a>(s: &'a State, c: &Session, id: &str) -> Result<&'a Item, String> {
     reference(c, id, "P")?;
     s.items
@@ -542,7 +557,41 @@ pub(super) fn run(s: &mut State, c: &mut Session, a: &Value) -> Response {
                 results.push(json!({"status":"拒收","reason":reason}));
             }
             Ok(mut result) => {
+                // C.10：提交里没提到的条目保持原样。补写会触发自动取代，按实际变动再核对一遍。
+                let extra: Vec<_> = touched(&previous, &draft)
+                    .into_iter()
+                    .filter(|id| !affected.contains(id))
+                    .collect();
+                let outside: Vec<_> = extra
+                    .iter()
+                    .filter(|id| !issued.contains(id))
+                    .cloned()
+                    .collect();
+                let refusal = if !outside.is_empty() {
+                    Some(format!(
+                        "会改动工作单外的条目 {}，已保留原件",
+                        outside.join("、")
+                    ))
+                } else if extra.iter().any(|id| {
+                    c.sheet["revisions"][id]
+                        .as_str()
+                        .is_some_and(|expected| expected != latest_change(&previous, id))
+                }) {
+                    Some("取单之后内容已变，请重新核对".into())
+                } else if extra.iter().any(|id| used.contains(id)) {
+                    Some("同一次整理不能重复修改".into())
+                } else if used.len() + affected.len() + extra.len() > limit {
+                    Some("已达本次整理的改动上限，留到下次".into())
+                } else {
+                    None
+                };
+                if let Some(reason) = refusal {
+                    draft = previous;
+                    results.push(json!({"status":"拒收","reason":reason}));
+                    continue;
+                }
                 used.extend(affected);
+                used.extend(extra);
                 accepted += 1;
                 reconcile(&mut draft, &previous);
                 if action == "submit" {
@@ -558,7 +607,7 @@ pub(super) fn run(s: &mut State, c: &mut Session, a: &Value) -> Response {
                         Some((c, "")),
                     );
                     if let Some(id) = result["id"].as_str() {
-                        c.seen.insert(id.into());
+                        known(&draft, c, id);
                     }
                 } else {
                     result = json!({"status":"可执行"});

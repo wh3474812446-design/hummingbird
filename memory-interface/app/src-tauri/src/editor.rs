@@ -469,7 +469,7 @@ pub fn edit(s: &mut State, old: &State, a: &Value) -> Result<(Vec<String>, Vec<S
             effects.extend([
                 "清除内容、全部旧版及模型历史中引用的原文，无法撤销。".into(),
                 "保留指纹，持有数据库的人可以用一句话比对。".into(),
-                "备份最多保留 5 周。导出文件、Agent 对话和模型服务商收到的内容不受影响。".into(),
+                "每周备份保留最近 5 份，生成新备份时才删去最旧的一份，没有新备份时旧份会一直留着；导回前生成的 Hummingbird-restore-… 备份不会自动删除。导出文件、Agent 对话和模型服务商收到的内容也不受影响。".into(),
             ]);
             return Ok((effects, vec![]));
         }

@@ -1848,3 +1848,368 @@ fn invalid_or_future_calendar_days_do_not_count_as_evidence() {
     assert_eq!(reply["accepted"], 1);
     assert_eq!(app.snapshot().unwrap().scenes[0].stated_at, "2024-02-29");
 }
+
+// 代码审查 2026-12-16 的回归用例。编号对应审查报告和交接里的表格。
+#[test]
+fn review01_undo_chain_never_leaves_an_item_without_its_source() {
+    let dir = tempfile::tempdir().unwrap();
+    let app = Store::open(dir.path().into()).unwrap();
+    let mut c = connect(&app, "撤销助手", true, true);
+    let scene = diary(&app, &mut c, "用户说周末会去爬山");
+    let item = app
+        .call(
+            &mut c,
+            "remember",
+            json!({"items":[{"part":"习惯","text":"周末爬山","basis":"用户明说","scenes":[scene]}]}),
+        )
+        .unwrap();
+    assert_eq!(item["accepted"], 1, "{item}");
+    let s = app.snapshot().unwrap();
+    let created = |id: &str| {
+        s.changes
+            .iter()
+            .find(|ch| ch.diffs.iter().any(|d| d.id == id && d.before.is_null()))
+            .unwrap()
+            .id
+            .clone()
+    };
+    let (scene_change, item_change) = (created(&scene), created("P1"));
+    let undo = |id: &str| app.apply(&json!({"type":"undo","id":id})).unwrap();
+    let after_item = undo(&item_change);
+    assert!(after_item.items.is_empty());
+    let item_undo = after_item.changes.last().unwrap().id.clone();
+    let after_scene = undo(&scene_change);
+    assert!(after_scene.scenes.is_empty());
+    let scene_undo = after_scene.changes.last().unwrap().id.clone();
+    let redo = json!({"type":"undo","id":item_undo});
+    let preview = app.preview(&redo).unwrap();
+    let skipped = preview["skipped"].to_string();
+    assert!(
+        skipped.contains("P1") && skipped.contains(&scene) && skipped.contains(&scene_undo),
+        "{preview}"
+    );
+    assert!(!preview["effects"].to_string().contains("P1"), "{preview}");
+    let kept = app.apply(&redo).unwrap();
+    assert!(kept.items.is_empty(), "{:?}", kept.items);
+    // 先恢复来源，再恢复画像，整库导出能原样导回另一个空库。
+    undo(&scene_undo);
+    let restored = undo(&item_undo);
+    assert_eq!(restored.items[0].scenes, [scene.clone()]);
+    drop(app);
+    let app = Store::open(dir.path().into()).unwrap();
+    let out = tempfile::tempdir().unwrap();
+    let file = app.export_to(out.path(), "jsonl").unwrap();
+    let target = tempfile::tempdir().unwrap();
+    let fresh = Store::open(target.path().into()).unwrap();
+    let mut action = json!({"type":"restore","path":file});
+    let check = fresh.preview(&action).unwrap();
+    action["digest"] = check["digest"].clone();
+    action["revision"] = check["revision"].clone();
+    let moved = fresh.apply(&action).unwrap();
+    assert_eq!(moved.items[0].text, "周末爬山");
+    assert!(moved
+        .scenes
+        .iter()
+        .any(|x| x.id == scene && x.status == "有效"));
+}
+
+#[test]
+fn review02_undoing_an_older_edit_keeps_a_block_hidden_when_its_evidence_changed_later() {
+    let d = tempfile::tempdir().unwrap();
+    let app = Store::open(d.path().into()).unwrap();
+    let mut c = connect(&app, "饮品助手", true, true);
+    let p = remember_one(&app, &mut c, "偏好", "偏爱红茶");
+    let r = app
+        .call(
+            &mut c,
+            "update_model",
+            json!({"section":"你的喜好","ops":[{"op":"append_block","text":"喝茶偏爱红茶","based_on":[p]}]}),
+        )
+        .unwrap();
+    assert_eq!(r["accepted"], 1, "{r}");
+    let edit = |text: &str| {
+        let s = app
+            .apply(&json!({"type":"save","kind":"item","data":{"id":p,"text":text}}))
+            .unwrap();
+        (s.changes.last().unwrap().id.clone(), s)
+    };
+    let (first_edit, first) = edit("改喝咖啡");
+    assert_eq!(first.blocks[0].status, "已隐掉待重写");
+    let (second_edit, _) = edit("只喝白水");
+    let older = json!({"type":"undo","id":first_edit});
+    let preview = app.preview(&older).unwrap();
+    assert!(preview["skipped"].to_string().contains("B1"), "{preview}");
+    let state = app.apply(&older).unwrap();
+    assert_eq!(state.blocks[0].status, "已隐掉待重写");
+    assert_eq!(state.items[0].text, "只喝白水");
+    let mut other = connect(&app, "换一个助手", true, false);
+    let read = app.call(&mut other, "recall", json!({})).unwrap();
+    assert_eq!(read["rewrite"], 1, "{read}");
+    assert!(!read.to_string().contains("偏爱红茶"), "{read}");
+    // 按顺序先撤销后一次，再撤销前一次，依据回到原样，段落照常恢复。
+    app.apply(&json!({"type":"undo","id":second_edit})).unwrap();
+    let back = app.apply(&older).unwrap();
+    assert_eq!(back.items[0].text, "偏爱红茶");
+    assert_eq!(back.blocks[0].status, "显示");
+    assert_eq!(back.model["你的喜好"][0].text, "喝茶偏爱红茶");
+}
+
+fn old_scene(
+    app: &Store,
+    c: &mut hummingbird::ClientSession,
+    date: &str,
+    scene: &str,
+    refs: serde_json::Value,
+) -> (serde_json::Value, String) {
+    let batch = app
+        .call(
+            c,
+            "import",
+            json!({"kind":"旧对话","source":format!("{date} 的早餐聊天")}),
+        )
+        .unwrap()["batch"]
+        .clone();
+    let r=app.call(c,"record_scene",json!({"batch":batch,"scenes":[{"stated_at":date,"scene":scene,"judgment":"早餐饮品","kind":"讲述","basis":"用户明说","portrait_refs":refs}]})).unwrap();
+    assert_eq!(r["accepted"], 1, "{r}");
+    (batch, r["results"][0]["id"].as_str().unwrap().to_owned())
+}
+
+#[test]
+fn review03_newer_support_keeps_an_older_conversation_in_history() {
+    let d = tempfile::tempdir().unwrap();
+    let app = Store::open(d.path().into()).unwrap();
+    let mut c = connect(&app, "早餐助手", true, true);
+    let (b1, s1) = old_scene(&app, &mut c, "2023-03-01", "用户说早餐都喝拿铁", json!({}));
+    let r = app
+        .call(
+            &mut c,
+            "remember",
+            json!({"batch":b1,"items":[{"part":"偏好","text":"早餐喝拿铁","basis":"用户明说","scenes":[s1]}]}),
+        )
+        .unwrap();
+    assert_eq!(r["accepted"], 1, "{r}");
+    let (_, s2) = old_scene(
+        &app,
+        &mut c,
+        "2025-06-01",
+        "用户说早餐还是喝拿铁",
+        json!({"supports":["P1"]}),
+    );
+    let p1 = app.snapshot().unwrap().items[0].clone();
+    assert!(p1.confirms.contains(&s2));
+    assert_eq!(&p1.stated_at[..10], "2025-06-01");
+    let (b3, s3) = old_scene(&app, &mut c, "2024-05-01", "用户说早餐改喝抹茶", json!({}));
+    let r = app
+        .call(
+            &mut c,
+            "remember",
+            json!({"batch":b3,"items":[{"part":"偏好","text":"早餐喝抹茶","basis":"用户明说","scenes":[s3],"replaces":["P1"]}]}),
+        )
+        .unwrap();
+    assert_eq!(r["results"][0]["status"], "历史", "{r}");
+    let hit = app
+        .call(
+            &mut c,
+            "recall",
+            json!({"query":"早餐","include_history":true}),
+        )
+        .unwrap();
+    assert_eq!(hit["items"][0]["text"], "早餐喝拿铁", "{hit}");
+    assert_eq!(hit["items"][0]["history"][0]["text"], "早餐喝抹茶", "{hit}");
+    // 删掉最新的印证后，最新表态回到剩下的依据。
+    let after = app.apply(&json!({"type":"delete","id":s2})).unwrap();
+    let p1 = after.items.iter().find(|p| p.id == "P1").unwrap();
+    assert_eq!(p1.status, "当前");
+    assert_eq!(&p1.stated_at[..10], "2023-03-01");
+}
+
+#[test]
+fn review04_changing_only_a_deadline_or_date_updates_while_identical_items_only_add_evidence() {
+    let d = tempfile::tempdir().unwrap();
+    let app = Store::open(d.path().into()).unwrap();
+    app.apply(&json!({"type":"save","kind":"person","data":{"name":"阿梅"}}))
+        .unwrap();
+    let mut c = connect(&app, "计划助手", true, true);
+    let write = |c: &mut hummingbird::ClientSession, said: &str, mut item: serde_json::Value| {
+        let source = diary(&app, c, said);
+        item["basis"] = json!("用户明说");
+        item["scenes"] = json!([source]);
+        let r = app.call(c, "remember", json!({"items":[item]})).unwrap();
+        assert_eq!(r["accepted"], 1, "{r}");
+        r["results"][0].clone()
+    };
+    let exam = |expires: &str, replaces: &[&str]| json!({"part":"目标与计划","text":"通过法语考试","expires_at":expires,"replaces":replaces});
+    let first = write(
+        &mut c,
+        "用户计划 2027 年 6 月底前通过法语考试",
+        exam("2027-06-30", &[]),
+    );
+    assert_eq!(first["status"], "新增");
+    let moved = write(
+        &mut c,
+        "用户说法语考试推迟到 2027 年 9 月底",
+        exam("2027-09-30", &["P1"]),
+    );
+    assert_eq!(moved["status"], "取代", "{moved}");
+    let same = write(&mut c, "用户再次确认 9 月底考法语", exam("2027-09-30", &[]));
+    assert_eq!(same["status"], "已有", "{same}");
+    assert_eq!(same["id"], moved["id"]);
+    // 期限不同又没写 replaces：照常存下，在候选里交给 Agent 判断，不悄悄并成一条。
+    let other = write(
+        &mut c,
+        "用户说想在年底再考一次法语",
+        exam("2027-12-31", &[]),
+    );
+    assert_eq!(other["status"], "新增", "{other}");
+    assert!(
+        other["candidates"].to_string().contains("年份或日期不同"),
+        "{other}"
+    );
+    let birthday = |date: &str, yearly: bool, replaces: &[&str]| json!({"person":"阿梅","text":"生日","date":date,"yearly":yearly,"replaces":replaces});
+    let b = write(
+        &mut c,
+        "用户说阿梅的生日是 2026 年 3 月 8 日",
+        birthday("2026-03-08", false, &[]),
+    );
+    let id = b["id"].as_str().unwrap().to_owned();
+    let fixed = write(
+        &mut c,
+        "用户纠正阿梅的生日是 3 月 9 日",
+        birthday("2026-03-09", false, &[&id]),
+    );
+    assert_eq!(fixed["status"], "取代", "{fixed}");
+    let fixed_id = fixed["id"].as_str().unwrap().to_owned();
+    let yearly = write(
+        &mut c,
+        "用户说阿梅的生日每年都要记得",
+        birthday("2026-03-09", true, &[&fixed_id]),
+    );
+    assert_eq!(yearly["status"], "取代", "{yearly}");
+    let state = app.snapshot().unwrap();
+    let current: Vec<_> = state.items.iter().filter(|p| p.status == "当前").collect();
+    let plan = current
+        .iter()
+        .find(|p| p.expires_at == "2027-09-30")
+        .unwrap();
+    assert_eq!(plan.confirms.len(), 1);
+    assert!(!current.iter().any(|p| p.expires_at == "2027-06-30"));
+    let day = current.iter().find(|p| p.person == "阿梅").unwrap();
+    assert_eq!((day.date.as_str(), day.yearly), ("2026-03-09", true));
+}
+
+#[test]
+fn review05_model_update_is_refused_when_its_evidence_changed_after_reading() {
+    let d = tempfile::tempdir().unwrap();
+    let app = Store::open(d.path().into()).unwrap();
+    let mut c = connect(&app, "总览助手", true, true);
+    let home = remember_one(&app, &mut c, "基本信息", "居住在厦门");
+    let other = remember_one(&app, &mut c, "基本信息", "常用语言是中文");
+    let op = |text: &str| json!({"section":"总览","ops":[{"op":"append_block","text":text,"based_on":[home]}]});
+    app.call(&mut c, "recall", json!({})).unwrap();
+    app.apply(&json!({"type":"save","kind":"item","data":{"id":home,"text":"搬到了武汉"}}))
+        .unwrap();
+    let stale = app
+        .call(&mut c, "update_model", op("用户居住在厦门"))
+        .unwrap();
+    assert_eq!(stale["accepted"], 0, "{stale}");
+    assert!(stale.to_string().contains("重新读取"), "{stale}");
+    assert!(app.snapshot().unwrap().blocks.is_empty());
+    // 重读后可以重交，其他条目的修改不阻断。
+    app.call(&mut c, "recall", json!({})).unwrap();
+    app.apply(
+        &json!({"type":"save","kind":"item","data":{"id":other,"text":"常用语言是中文和英文"}}),
+    )
+    .unwrap();
+    let fresh = app
+        .call(&mut c, "update_model", op("用户现居武汉"))
+        .unwrap();
+    assert_eq!(fresh["accepted"], 1, "{fresh}");
+    assert_eq!(
+        app.snapshot().unwrap().model["总览"][0].text,
+        "用户现居武汉"
+    );
+}
+
+#[test]
+fn review06_undoing_a_contact_with_live_items_is_skipped_and_a_namesake_starts_empty() {
+    let d = tempfile::tempdir().unwrap();
+    let app = Store::open(d.path().into()).unwrap();
+    let created = app
+        .apply(&json!({"type":"save","kind":"person","data":{"name":"小林","relation":"大学同学"}}))
+        .unwrap();
+    let person_change = created.changes.last().unwrap().id.clone();
+    let contact = created.people[0].id.clone();
+    app.apply(&json!({"type":"save","kind":"item","data":{"person":"小林","text":"常年住在杭州"}}))
+        .unwrap();
+    let undo = json!({"type":"undo","id":person_change});
+    let preview = app.preview(&undo).unwrap();
+    let skipped = preview["skipped"].to_string();
+    assert!(
+        skipped.contains(&contact) && skipped.contains("P1"),
+        "{preview}"
+    );
+    let kept = app.apply(&undo).unwrap();
+    assert_eq!(kept.people.len(), 1);
+    assert_eq!(kept.people[0].status, "当前");
+    assert!(app
+        .apply(&json!({"type":"save","kind":"person","data":{"name":"小林","relation":"小学同学"}}))
+        .is_err());
+    // 明确删掉旧联系人后，同名的新联系人不会接手旧条目。
+    app.apply(&json!({"type":"delete","id":contact})).unwrap();
+    let fresh = app
+        .apply(&json!({"type":"save","kind":"person","data":{"name":"小林","relation":"小学同学"}}))
+        .unwrap();
+    let row = &fresh.model["身边的人"][0];
+    assert_eq!(row.ids, vec![fresh.people.last().unwrap().id.clone()]);
+    assert!(!row.text.contains("杭州"), "{row:?}");
+}
+
+#[test]
+fn review09_purge_preview_distinguishes_weekly_and_restore_backups() {
+    let d = tempfile::tempdir().unwrap();
+    let app = Store::open(d.path().into()).unwrap();
+    app.apply(&json!({"type":"save","kind":"item","data":{"part":"偏好","text":"喜欢薄荷糖"}}))
+        .unwrap();
+    app.apply(&json!({"type":"delete","id":"P1"})).unwrap();
+    let preview = app.preview(&json!({"type":"purge","id":"P1"})).unwrap();
+    let text = preview["effects"].to_string();
+    assert!(!text.contains("最多保留 5 周"), "{text}");
+    assert!(
+        text.contains("最近 5 份")
+            && text.contains("Hummingbird-restore-")
+            && text.contains("不会自动删除"),
+        "{text}"
+    );
+}
+
+#[test]
+fn review10_forget_by_text_matches_full_and_half_width_input_without_deleting() {
+    let d = tempfile::tempdir().unwrap();
+    let app = Store::open(d.path().into()).unwrap();
+    let mut c = connect(&app, "遗忘助手", true, true);
+    let source = diary(&app, &mut c, "用户说以后喝茶，选Ａ套餐");
+    let r = app
+        .call(
+            &mut c,
+            "remember",
+            json!({"items":[{"part":"偏好","basis":"用户明说","scenes":[source],"text":"喝茶，选Ａ套餐"}]}),
+        )
+        .unwrap();
+    assert_eq!(r["accepted"], 1, "{r}");
+    let mut ids = |text: &str| {
+        let found = app.call(&mut c, "forget", json!({"text":text})).unwrap();
+        assert_eq!(found["forgotten"], json!([]));
+        found["matches"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|m| m["id"].as_str().unwrap().to_owned())
+            .collect::<Vec<_>>()
+    };
+    let full = ids("喝茶，选Ａ套餐");
+    assert_eq!(full, ["P1".to_owned(), source.clone()]);
+    assert_eq!(ids("喝茶,选A套餐"), full);
+    let s = app.snapshot().unwrap();
+    assert!(s.items.iter().all(|p| p.status == "当前"));
+    assert!(s.scenes.iter().all(|x| x.status == "有效"));
+}

@@ -12,15 +12,25 @@ pub fn section(part: &str) -> Option<&'static str> {
         _ => None,
     }
 }
-fn relevant_change(a: &Item, b: &Item) -> bool {
-    a.status != b.status
-        || a.part != b.part
-        || a.text != b.text
-        || a.person != b.person
-        || a.date != b.date
-        || a.yearly != b.yearly
-        || a.expires_at != b.expires_at
-        || a.people != b.people
+/// The fields a mental-model paragraph depends on. Reads, evidence lists and times do not count.
+fn content(p: &Item) -> (&str, &str, &str, &str, &str, bool, &str, &[String]) {
+    (
+        &p.status,
+        &p.part,
+        &p.text,
+        &p.person,
+        &p.date,
+        p.yearly,
+        &p.expires_at,
+        &p.people,
+    )
+}
+pub(crate) fn relevant_change(a: &Item, b: &Item) -> bool {
+    content(a) != content(b)
+}
+/// Fingerprint of what an Agent saw, compared when it later cites the item.
+pub(crate) fn version(p: &Item) -> String {
+    format!("{:?}", content(p))
 }
 pub fn reconcile(s: &mut State, previous: &State) {
     let today = today();
@@ -35,6 +45,28 @@ pub fn reconcile(s: &mut State, previous: &State) {
         .map(|x| (&x.id, x))
         .collect();
     for p in &mut s.items {
+        // 附录 B：最新表态时间由 App 按有效依据算。印证会推后它，删掉依据会退回剩下的依据。
+        if !p.scenes.is_empty() && matches!(p.status.as_str(), "当前" | "存疑" | "停用" | "已过期")
+        {
+            let latest = p
+                .scenes
+                .iter()
+                .chain(&p.confirms)
+                .filter_map(|k| scenes.get(k))
+                .map(|x| x.stated_at.as_str())
+                .chain(Some(p.user_at.as_str()))
+                .filter(|t| !t.is_empty())
+                .reduce(|a, b| {
+                    if crate::agent::dates::before(a, b) {
+                        b
+                    } else {
+                        a
+                    }
+                });
+            if let Some(t) = latest.filter(|t| *t != p.stated_at) {
+                p.stated_at = t.to_owned();
+            }
+        }
         if matches!(p.status.as_str(), "当前" | "存疑" | "停用")
             && !p.expires_at.is_empty()
             && p.expires_at < today

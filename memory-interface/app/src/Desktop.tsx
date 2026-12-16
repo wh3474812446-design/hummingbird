@@ -1,10 +1,10 @@
 import { Files, Purge } from './Files'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { api } from './api'
+import { api, type Preview } from './api'
 import { UIContext, type Editor, type Sheet, type Menu, type Run } from './context'
 import { Timeline, Stages, Portrait, People } from './records'
 import { AccessDetail, Model, Writes, Changes, Reads } from './management'
-import { library, views, type Page, type View } from './library'
+import { library, version, views, type Page, type View } from './library'
 import { List, SearchResults, PartMenu, Sidebar, FilesButton, Controls } from './navigation'
 import { Settings, Approval, UpdateNotice } from './Settings'
 import { Button } from './common'
@@ -122,7 +122,7 @@ function Window({ state, setState }: { state: State; setState: (data: State) => 
   const page = { ...current, sel: lib.choose(current) }
   const { view } = page
   const Body = pages[view]
-  const fail = (e: unknown) => setError(String(e))
+  const fail = (e: unknown) => setError(e instanceof Error ? e.message : String(e))
   const move = (next: Page) => {
     previewEpoch.current++
     editing(undefined)
@@ -154,9 +154,20 @@ function Window({ state, setState }: { state: State; setState: (data: State) => 
     setBusy(true)
     setError('')
     try {
+      if (opts.rebase) opts.revision = opts.rebase(state)
       if (opts.anchor) {
         const request = ++previewEpoch.current
-        const preview = await api.preview({ ...action, revision: opts.revision })
+        let preview: Preview
+        try {
+          preview = await api.preview({ ...action, revision: opts.revision })
+        } catch (e) {
+          // 读取日志也会推进库版本。编辑对象没变时按最新版本再预览一次，草稿保留。
+          if (!opts.rebase || !String(e).includes('已有变化')) throw e
+          const latest = await api.snapshot()
+          setState(latest)
+          opts.revision = opts.rebase(latest)
+          preview = await api.preview({ ...action, revision: opts.revision })
+        }
         if (request !== previewEpoch.current) return
         if (action.type !== 'save' || preview.effects.length) {
           setMenu({ name: 'confirm', action, anchor: opts.anchor, label: opts.label || '保存', ...preview })
@@ -170,10 +181,7 @@ function Window({ state, setState }: { state: State; setState: (data: State) => 
         const created = result.people.find((p) => !lib.byId.has(p.id))
         if (created) show({ view: 'people', sel: created.id })
       }
-      if (action.type === 'settings' || action.type === 'access' || action.type === 'seen') {
-        if (edit?.revision === state.revision && result.revision === state.revision + 1)
-          editing({ ...edit, revision: result.revision })
-      } else editing(undefined)
+      if (action.type !== 'settings' && action.type !== 'access' && action.type !== 'seen') editing(undefined)
       setMenu(undefined)
       opts.done?.(result)
     } catch (e) {
@@ -238,7 +246,7 @@ function Window({ state, setState }: { state: State; setState: (data: State) => 
         go,
         edit,
         setEdit: (e) => {
-          editing(e && { ...e, revision: state.revision })
+          editing(e && { ...e, base: version(state, e.id) })
           setError('')
         },
         sheet,

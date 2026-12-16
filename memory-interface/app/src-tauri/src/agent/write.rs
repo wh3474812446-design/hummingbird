@@ -100,6 +100,11 @@ fn differences(old: &Item, new: &Item) -> Vec<&'static str> {
             reasons.push("年份或日期不同")
         }
     }
+    if (old.expires_at != new.expires_at || old.date != new.date || old.yearly != new.yearly)
+        && !reasons.contains(&"年份或日期不同")
+    {
+        reasons.push("年份或日期不同")
+    }
     if neg(&new.text) != neg(&old.text) {
         reasons.push("否定字不同")
     }
@@ -221,17 +226,17 @@ pub(super) fn batch(s: &mut State, c: &mut Session, a: &Value, tool: &str) -> Re
     }
     let mut response = json!({"results":results,"accepted":accepted,"rejected":rejected,"next":if recording{"明说的长期情况可用 remember 提取。这一次的做法需要 3 个不同日子，过去场景只用来比较。"}else{"只有印证时无需更新心智模型。"}});
     if c.read {
-        for r in &results {
-            if let Some(id) = r["id"].as_str() {
-                c.seen.insert(id.into());
-            }
-        }
         if accepted > 0 {
             reconcile(s, &previous);
             let sections = mental::changed(s, &previous, c, &mut receipt);
             if !sections.is_empty() {
                 response["sections"] = json!(sections);
                 response["next"] = json!("请按受影响的节调 update_model，每一段分别挂依据。");
+            }
+        }
+        for r in &results {
+            if let Some(id) = r["id"].as_str() {
+                known(s, c, id);
             }
         }
         if !receipt.ids.is_empty() {
@@ -654,6 +659,9 @@ pub(super) fn remember(
         x.status == "当前"
             && x.person == p.person
             && x.people == p.people
+            && x.expires_at == p.expires_at
+            && x.date == p.date
+            && x.yearly == p.yearly
             && normalize(&x.text) == normalize(&p.text)
     }) {
         evidence(old, &src, &stamp);
@@ -685,6 +693,7 @@ pub(super) fn remember(
             && old.user_at.is_empty()
             && !old_terms.is_empty()
             && terms.is_superset(&old_terms)
+            && normalize(&old.text) != normalize(&p.text)
             && !p.stated_at.is_empty()
             && (old.stated_at.is_empty() || !before(&p.stated_at, &old.stated_at))
         {

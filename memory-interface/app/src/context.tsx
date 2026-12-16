@@ -4,7 +4,7 @@ import type { Action, Kind } from './api'
 import type { Library, Page } from './library'
 import type { Access, State } from './model'
 
-export type Editor = { kind: Kind; id?: string; end?: boolean; merge?: boolean; revision: number }
+export type Editor = { kind: Kind; id?: string; end?: boolean; merge?: boolean; base: string }
 export type Sheet =
   | { name: 'first' | 'settings' | 'export' | 'restore' | 'connect' }
   | { name: 'approve'; agent: Access }
@@ -22,7 +22,13 @@ export type Menu =
     }
 export type Run = (
   action: Action,
-  opts?: { anchor?: DOMRect; label?: string; revision?: number; done?: (state: State) => void },
+  opts?: {
+    anchor?: DOMRect
+    label?: string
+    revision?: number
+    rebase?: (latest: State) => number
+    done?: (state: State) => void
+  },
 ) => Promise<void>
 interface UI {
   lib: Library
@@ -31,7 +37,7 @@ interface UI {
   expand: (id: string) => void
   go: (page: Page) => void
   edit?: Editor
-  setEdit: (edit?: Omit<Editor, 'revision'>) => void
+  setEdit: (edit?: Omit<Editor, 'base'>) => void
   sheet?: Sheet
   setSheet: (sheet?: Sheet) => void
   menu?: Menu

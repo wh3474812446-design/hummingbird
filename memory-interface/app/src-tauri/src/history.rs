@@ -2,7 +2,7 @@ use crate::model::*;
 use hmac::{Hmac, Mac};
 use serde_json::{json, Value};
 use sha2::Sha256;
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use unicode_normalization::UnicodeNormalization;
 
 impl State {
@@ -242,12 +242,22 @@ pub fn undo(s: &mut State, id: &str, group: bool, change: &mut Change) -> Result
     } else {
         String::new()
     };
-    let mut current = s.objects();
+    let start = s.objects();
+    let mut current = start.clone();
     let mut skipped = HashSet::new();
-    for c in selected {
+    // Section progress and batch status count separately; restored objects are counted after
+    // the reference check below, which may keep some of them as they are.
+    let mut counts = BTreeMap::new();
+    let mut applied: Vec<(String, String, usize)> = vec![];
+    for c in &selected {
         if c.undone || c.action == "彻底删除" {
             return Err("这条改动已撤销或已彻底删除".into());
         }
+        let index = s
+            .changes
+            .iter()
+            .position(|x| x.id == c.id)
+            .ok_or("改动记录不存在")?;
         let mut count = 0;
         // Empty update_model ops also consume pending entries. Restore only the sections
         // whose content and pending list still match the recorded outcome.
@@ -309,21 +319,19 @@ pub fn undo(s: &mut State, id: &str, group: bool, change: &mut Change) -> Result
                 skipped.insert(d.id.clone());
                 continue;
             }
-            // A later edit can keep a handwritten item alive when creation is undone.
-            if d.id.starts_with('S') && d.before.is_null() {
-                if let Some(item) = s.items.iter().find(|p| p.scenes.contains(&d.id)) {
-                    change
-                        .skipped
-                        .push(format!("跳过 {}，条目 {} 仍在引用该来源", d.id, item.id));
-                    skipped.insert(d.id.clone());
-                    continue;
-                }
-            }
             s.restore_object(d)?;
             current.insert(d.id.clone(), d.before.clone());
-            count += 1;
+            applied.push((c.id.clone(), d.id.clone(), index));
         }
-        if count > 0 {
+        counts.insert(c.id.clone(), count);
+    }
+    let kept = settle(s, &start, &applied, change)?;
+    for c in &selected {
+        let restored = applied
+            .iter()
+            .filter(|(by, id, _)| by == &c.id && !kept.contains(id))
+            .count();
+        if counts[&c.id] + restored > 0 {
             change.undo_of.push(c.id.clone());
             for x in &mut s.changes {
                 if x.id == c.id {
@@ -344,6 +352,217 @@ pub fn undo(s: &mut State, id: &str, group: bool, change: &mut Change) -> Result
     }
     change.action = "撤销".into();
     Ok(())
+}
+
+fn live(status: &str) -> bool {
+    matches!(status, "当前" | "存疑" | "停用" | "已过期")
+}
+
+/// The latest change that touched `id`, so a skip message can point to it.
+fn latest(s: &State, id: &str, removal: bool) -> String {
+    s.changes
+        .iter()
+        .rev()
+        .find(|c| {
+            c.diffs
+                .iter()
+                .any(|d| d.id == id && (!removal || (d.after.is_null() && !d.before.is_null())))
+        })
+        .map(|c| c.id.clone())
+        .unwrap_or_default()
+}
+
+/// What `id` looked like just before `s.changes[index]`.
+fn before_change(
+    s: &State,
+    start: &BTreeMap<String, Value>,
+    index: usize,
+    id: &str,
+) -> Option<Value> {
+    s.changes[index..]
+        .iter()
+        .flat_map(|c| &c.diffs)
+        .find(|d| d.id == id)
+        .map(|d| d.before.clone())
+        .or_else(|| start.get(id).cloned())
+        .filter(|v| !v.is_null())
+}
+
+/// Objects this undo removed while something that remains still refers to them.
+fn removal_conflicts(
+    s: &State,
+    start: &BTreeMap<String, Value>,
+    touched: &BTreeSet<&str>,
+) -> Vec<(String, String)> {
+    let present = s.objects();
+    let mut sources = BTreeMap::new();
+    let mut derived = BTreeMap::new();
+    for p in s.items.iter().filter(|p| p.status != "已彻底删除") {
+        for id in p.scenes.iter().chain(&p.confirms).chain(&p.contradicts) {
+            sources
+                .entry(id.as_str())
+                .or_insert(format!("条目 {}", p.id));
+        }
+        for id in &p.derived {
+            derived.entry(id.as_str()).or_insert(p.id.clone());
+        }
+    }
+    for j in s
+        .stages
+        .iter()
+        .filter(|j| matches!(j.status.as_str(), "当前" | "已结束"))
+    {
+        for id in &j.scenes {
+            sources
+                .entry(id.as_str())
+                .or_insert(format!("阶段 {}", j.id));
+        }
+    }
+    let mut out = vec![];
+    for &id in touched {
+        if present.contains_key(id) {
+            continue;
+        }
+        let Some(old) = start.get(id) else { continue };
+        let reason = match id.as_bytes().first() {
+            Some(b'S') => sources
+                .get(id)
+                .map(|by| format!("跳过 {id}，{by} 仍在引用该来源")),
+            Some(b'P') => derived
+                .get(id)
+                .map(|by| format!("跳过 {id}，归纳条目 {by} 仍引用它")),
+            Some(b'C') => {
+                let names: Vec<_> = std::iter::once(&old["name"])
+                    .chain(old["aliases"].as_array().into_iter().flatten())
+                    .filter_map(Value::as_str)
+                    .collect();
+                s.items
+                    .iter()
+                    .find(|p| live(&p.status) && names.contains(&p.person.as_str()))
+                    .map(|p| {
+                        format!(
+                            "跳过 {id}，条目 {} 仍属于{}，保留联系人以免挂到之后同名的人",
+                            p.id, p.person
+                        )
+                    })
+            }
+            _ => None,
+        };
+        out.extend(reason.map(|r| (id.to_owned(), r)));
+    }
+    out
+}
+
+/// Restored objects whose references or evidence no longer exist as they did.
+fn restore_conflicts(
+    s: &State,
+    start: &BTreeMap<String, Value>,
+    applied: &[(String, String, usize)],
+    kept: &HashSet<String>,
+) -> Vec<(String, String)> {
+    let scenes: HashSet<_> = s.scenes.iter().map(|x| x.id.as_str()).collect();
+    let items: HashSet<_> = s.items.iter().map(|p| p.id.as_str()).collect();
+    let names: HashSet<_> = s
+        .people
+        .iter()
+        .filter(|c| c.status == "当前")
+        .flat_map(|c| std::iter::once(&c.name).chain(&c.aliases))
+        .map(String::as_str)
+        .collect();
+    let missing_source = |id: &str, sid: &str| match latest(s, sid, true).as_str() {
+        "" => format!("跳过 {id}，来源场景 {sid} 已不在库中"),
+        by => format!("跳过 {id}，来源场景 {sid} 已被 {by} 移除"),
+    };
+    // Each object ends in the state recorded by the oldest change that restored it.
+    let mut last = BTreeMap::new();
+    for (_, id, index) in applied {
+        last.insert(id.as_str(), *index);
+    }
+    let mut out = vec![];
+    for (&id, &index) in &last {
+        if kept.contains(id) {
+            continue;
+        }
+        let reason = if let Some(p) = s.items.iter().find(|p| p.id == id) {
+            if p.status == "已彻底删除" {
+                None
+            } else if let Some(sid) = p.scenes.iter().find(|k| !scenes.contains(k.as_str())) {
+                Some(missing_source(id, sid))
+            } else if let Some(pid) = p.derived.iter().find(|k| !items.contains(k.as_str())) {
+                Some(format!("跳过 {id}，归纳依据 {pid} 已不在库中"))
+            } else if live(&p.status) && !p.person.is_empty() && !names.contains(p.person.as_str())
+            {
+                Some(format!("跳过 {id}，{} 已不在身边的人列表中", p.person))
+            } else {
+                None
+            }
+        } else if let Some(j) = s.stages.iter().find(|j| j.id == id) {
+            j.scenes
+                .iter()
+                .find(|k| {
+                    matches!(j.status.as_str(), "当前" | "已结束") && !scenes.contains(k.as_str())
+                })
+                .map(|sid| missing_source(id, sid))
+        } else if let Some(b) = s.blocks.iter().find(|b| b.id == id && b.status == "显示") {
+            // A shown paragraph must rest on the same evidence it was written from.
+            b.based_on.iter().find_map(|pid| {
+                let now = s.items.iter().find(|p| &p.id == pid && p.status == "当前");
+                let then = before_change(s, start, index, pid)
+                    .and_then(|v| serde_json::from_value::<Item>(v).ok());
+                match (now, then) {
+                    (Some(now), Some(then)) if !crate::projection::relevant_change(&then, now) => {
+                        None
+                    }
+                    (Some(_), Some(_)) => Some(format!(
+                        "跳过 {id}，依据 {pid} 之后已改动 {}",
+                        latest(s, pid, false)
+                    )),
+                    _ => Some(format!("跳过 {id}，依据 {pid} 已失效")),
+                }
+            })
+        } else {
+            None
+        };
+        out.extend(reason.map(|r| (id.to_owned(), r)));
+    }
+    out
+}
+
+/// Undo restores objects one by one. Afterwards nothing may point to a missing source, a contact
+/// may not vanish under live items, and a shown paragraph must match its evidence. Conflicting
+/// objects keep their pre-undo state and are listed with the reason, so previews say the same.
+fn settle(
+    s: &mut State,
+    start: &BTreeMap<String, Value>,
+    applied: &[(String, String, usize)],
+    change: &mut Change,
+) -> Result<HashSet<String>, String> {
+    let mut kept = HashSet::new();
+    for _ in 0..=applied.len() {
+        let touched: BTreeSet<&str> = applied
+            .iter()
+            .map(|(_, id, _)| id.as_str())
+            .filter(|id| !kept.contains(*id))
+            .collect();
+        // Keeping a referenced object can resolve a restore conflict, never create one.
+        let mut conflicts = removal_conflicts(s, start, &touched);
+        if conflicts.is_empty() {
+            conflicts = restore_conflicts(s, start, applied, &kept);
+        }
+        if conflicts.is_empty() {
+            return Ok(kept);
+        }
+        for (id, reason) in conflicts {
+            s.restore_object(&Diff {
+                id: id.clone(),
+                before: start.get(&id).cloned().unwrap_or(Value::Null),
+                after: Value::Null,
+            })?;
+            change.skipped.push(reason);
+            kept.insert(id);
+        }
+    }
+    Err("撤销后的引用关系无法核对一致，已取消这次撤销".into())
 }
 
 pub fn purge(s: &mut State, id: &str) -> Result<(), String> {

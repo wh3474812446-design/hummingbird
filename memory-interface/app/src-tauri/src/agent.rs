@@ -132,6 +132,15 @@ fn current<'a>(s: &'a State, ctx: &Session, id: &str) -> Result<&'a Item, String
         .ok_or_else(|| "引用的画像条目不存在或已非当前".into())
 }
 
+// The Agent wrote or saw this item, so remember the version it knows.
+fn known(s: &State, ctx: &mut Session, id: &str) {
+    ctx.seen.insert(id.into());
+    if let Some(p) = s.items.iter().find(|p| p.id == id) {
+        ctx.versions
+            .insert(id.into(), crate::projection::version(p));
+    }
+}
+
 fn extracted(s: &State, id: &str) -> bool {
     s.items.iter().any(|p| {
         !matches!(p.status.as_str(), "已忘记" | "已删除")
@@ -161,7 +170,9 @@ impl Receipt {
         ctx.echo.extend(self.texts);
         for p in &mut s.items {
             if ids.binary_search(&p.id).is_ok() {
-                p.reads += 1
+                p.reads += 1;
+                ctx.versions
+                    .insert(p.id.clone(), crate::projection::version(p));
             }
         }
         let pending = if tool == "search_timeline" && !ctx.timeline.is_empty() {
